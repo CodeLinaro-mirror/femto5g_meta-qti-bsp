@@ -26,4 +26,5 @@ RDEPENDS:${PN} = "\
     vmm-boot-lcm \
     android-tools \
     dspfirmware-mount-vmm \
+    vm-gvminfo \
 "
