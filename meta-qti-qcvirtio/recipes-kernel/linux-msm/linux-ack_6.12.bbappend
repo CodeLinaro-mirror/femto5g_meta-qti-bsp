@@ -16,3 +16,7 @@ do_shared_workdir[file-checksums] += "${QCVIRTIO_LINUX_ACK_FILES}/virtio_snd.fra
 SRC_URI:append = " file://ack/virtio_gpio.fragment"
 
 do_shared_workdir[file-checksums] += "${QCVIRTIO_LINUX_ACK_FILES}/virtio_gpio.fragment:True"
+
+SRC_URI:append = " file://ack/virtio_i2c.fragment"
+
+do_shared_workdir[file-checksums] += "${QCVIRTIO_LINUX_ACK_FILES}/virtio_i2c.fragment:True"
