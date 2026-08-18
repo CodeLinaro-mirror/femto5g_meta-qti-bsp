@@ -20,3 +20,7 @@ do_shared_workdir[file-checksums] += "${QCVIRTIO_LINUX_ACK_FILES}/virtio_gpio.fr
 SRC_URI:append = " file://ack/virtio_i2c.fragment"
 
 do_shared_workdir[file-checksums] += "${QCVIRTIO_LINUX_ACK_FILES}/virtio_i2c.fragment:True"
+
+SRC_URI:append = " file://ack/0002-spidev-add-spi-virtio-id.patch"
+
+KERNEL_MODULE_AUTOLOAD += "spidev"

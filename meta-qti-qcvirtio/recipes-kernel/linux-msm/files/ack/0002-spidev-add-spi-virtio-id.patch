@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marcin Mozejko <mmozejko@qti.qualcomm.com>
+Date: Tue, 29 Sep 2026 12:00:00 +0200
+Subject: [PATCH] spidev: bind VirtIO-SPI child devices
+
+The VirtIO-SPI driver registers its userspace child devices with the
+spi-virtio modalias.  Add that modalias to spidev so the child binds and
+creates the /dev/spidevB.C character device.
+
+Upstream spidev intentionally does not accept a generic "spidev" DT
+compatible, so matching the modalias is the appropriate binding.
+
+Signed-off-by: Marcin Mozejko <mmozejko@qti.qualcomm.com>
+---
+ drivers/spi/spidev.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/spi/spidev.c b/drivers/spi/spidev.c
+--- a/drivers/spi/spidev.c
++++ b/drivers/spi/spidev.c
+@@ -692,6 +692,7 @@ static const struct spi_device_id spidev_spi_ids[] = {
+ 	{ .name = "m53cpld" },
+ 	{ .name = "spi-petra" },
+ 	{ .name = "spi-authenta" },
++	{ .name = "spi-virtio" },
+ 	{ .name = "em3581" },
+ 	{ .name = "si3210" },
+ 	{},
+-- 
+2.43.0
