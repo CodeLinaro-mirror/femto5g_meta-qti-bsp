@@ -14,8 +14,11 @@
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
+KERNEL_MODULE_AUTOLOAD:append = " gpio-virtio"
+
 SRC_URI:append = " file://ack/0001-soc-repo-virtio-gpu-wire-OOT-Kbuild-Makefile.patch"
 SRC_URI:append = " file://ack/0001-soc-repo-virtio-snd-wire-OOT-Kbuild-Makefile.patch"
+SRC_URI:append = " file://ack/0006-soc-repo-autogvm-add-virtio-gpio.patch"
 
 copy_common_sources:append() {
     COMMON="${WORKDIR}/kernel/kernel-${PV}/kernel_platform/common"
@@ -31,4 +34,8 @@ copy_common_sources:append() {
     # The 'sound/virtio/' directory already exists in soc-repo,
     # only *.c and *.h files and Makefile are missing.
     cp -rf "${COMMON}/sound/virtio/." "${SOC_REPO}/sound/virtio/"
+
+    install -d "${SOC_REPO}/drivers/gpio"
+    cp -f "${COMMON}/drivers/gpio/gpio-virtio.c" \
+          "${SOC_REPO}/drivers/gpio/"
 }

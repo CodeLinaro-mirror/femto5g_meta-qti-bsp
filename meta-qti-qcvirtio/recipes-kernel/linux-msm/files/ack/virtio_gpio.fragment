@@ -1,0 +1,2 @@
+# virtio-gpio: VirtIO GPIO controller driver
+CONFIG_GPIO_VIRTIO=m
