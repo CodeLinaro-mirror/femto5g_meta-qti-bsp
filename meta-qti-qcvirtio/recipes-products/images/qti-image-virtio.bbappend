@@ -4,6 +4,7 @@ IMAGE_INSTALL += "\
     ${@bb.utils.contains('PREFERRED_VERSION_linux-msm', '6.12', 'virtio-camera', '', d)} \
     ${@bb.utils.contains('PREFERRED_VERSION_linux-msm', '6.12', 'virtio-rtc', '', d)} \
     ${@bb.utils.contains('PREFERRED_VERSION_linux-msm', '6.12', 'virtio-spi', '', d)} \
+    ${@bb.utils.contains('PREFERRED_VERSION_linux-msm', '6.12', 'virtio-video', '', d)} \
     "
 
 IMAGE_INSTALL:append = " \
