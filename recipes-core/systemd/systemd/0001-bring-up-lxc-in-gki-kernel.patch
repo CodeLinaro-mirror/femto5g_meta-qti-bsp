@@ -1,0 +1,114 @@
+From 231a422cd36bdaee68caf5559ffc60f9a332983b Mon Sep 17 00:00:00 2001
+From: Wei Wang <wanw@qti.qualcomm.com>
+Date: Mon, 7 Sep 2026 14:31:52 +0800
+Subject: [PATCH] bring up lxc in gki kernel
+
+Upstream-Status: Inappropriate [Qualcomm platform-specific change for bringing up systemd in an LXC container with a GKI kernel]
+
+Signed-off-by: Wei Wang <wanw@qti.qualcomm.com>
+---
+ src/basic/virt.c |  4 ++++
+ src/core/main.c  | 10 ++++++++++
+ 2 files changed, 14 insertions(+)
+
+diff --git a/src/basic/virt.c b/src/basic/virt.c
+index 88357a9568..cfbfab7900 100644
+--- a/src/basic/virt.c
++++ b/src/basic/virt.c
+@@ -727,7 +727,9 @@ Virtualization detect_container(void) {
+         if (!IN_SET(r, -ENOENT, 0))
+                 return log_debug_errno(r, "Failed to read /run/host/container-manager: %m");
+ 
++        #ifndef SKIP_PID1_CHECK
+         if (getpid_cached() == 1) {
++        #endif
+                 /* If we are PID 1 we can just check our own environment variable, and that's authoritative.
+                  * We distinguish three cases:
+                  * - the variable is not defined → we jump to other checks
+@@ -743,7 +745,9 @@ Virtualization detect_container(void) {
+                 }
+ 
+                 goto translate_name;
++        #ifndef SKIP_PID1_CHECK
+         }
++        #endif
+ 
+         /* Otherwise, PID 1 might have dropped this information into a file in /run. This is better than accessing
+          * /proc/1/environ, since we don't need CAP_SYS_PTRACE for that. */
+diff --git a/src/core/main.c b/src/core/main.c
+index 8373a156cb..d3622d6a9c 100644
+--- a/src/core/main.c
++++ b/src/core/main.c
+@@ -1019,6 +1019,7 @@ static int parse_argv(int argc, char *argv[]) {
+                         assert_not_reached();
+                 }
+ 
++#ifndef SKIP_PID1_CHECK
+         if (optind < argc && getpid_cached() != 1)
+                 /* Hmm, when we aren't run as init system let's complain about excess arguments */
+                 return log_error_errno(SYNTHETIC_ERRNO(EINVAL), "Excess arguments.");
+@@ -1027,6 +1028,7 @@ static int parse_argv(int argc, char *argv[]) {
+                 return log_error_errno(SYNTHETIC_ERRNO(EINVAL),
+                                        "Explicit --user argument required to run as user manager.");
+ 
++#endif
+         return 0;
+ }
+ 
+@@ -2638,12 +2640,14 @@ static int safety_checks(void) {
+                 return log_error_errno(SYNTHETIC_ERRNO(EPERM),
+                                        "Can't run --user mode as PID 1.");
+ 
++#ifndef SKIP_PID1_CHECK
+         if (arg_action == ACTION_RUN &&
+             arg_runtime_scope == RUNTIME_SCOPE_SYSTEM &&
+             getpid_cached() != 1)
+                 return log_error_errno(SYNTHETIC_ERRNO(EPERM),
+                                        "Can't run system mode unless PID 1.");
+ 
++#endif
+         if (arg_action == ACTION_TEST &&
+             geteuid() == 0)
+                 return log_error_errno(SYNTHETIC_ERRNO(EPERM),
+@@ -2666,10 +2670,12 @@ static int safety_checks(void) {
+                 break;
+ 
+         case RUNTIME_SCOPE_SYSTEM:
++#ifndef SKIP_PID1_CHECK
+                 if (arg_action == ACTION_RUN &&
+                     running_in_chroot() > 0)
+                         return log_error_errno(SYNTHETIC_ERRNO(EOPNOTSUPP),
+                                                "Cannot be run in a chroot() environment.");
++#endif
+                 break;
+ 
+         default:
+@@ -2848,7 +2854,9 @@ int main(int argc, char *argv[]) {
+         /* Make sure that if the user says "syslog" we actually log to the journal. */
+         log_set_upgrade_syslog_to_journal(true);
+ 
++        #ifndef SKIP_PID1_CHECK
+         if (getpid_cached() == 1) {
++        #endif
+                 /* When we run as PID 1 force system mode */
+                 arg_runtime_scope = RUNTIME_SCOPE_SYSTEM;
+ 
+@@ -2963,6 +2971,7 @@ int main(int argc, char *argv[]) {
+                 /* Cache command-line options passed from EFI variables */
+                 if (!skip_setup)
+                         (void) cache_efi_options_variable();
++        #ifndef SKIP_PID1_CHECK
+         } else {
+                 /* Running as user instance */
+                 arg_runtime_scope = RUNTIME_SCOPE_USER;
+@@ -2982,6 +2991,7 @@ int main(int argc, char *argv[]) {
+                         goto finish;
+                 }
+         }
++        #endif
+ 
+         /* Save the original RLIMIT_NOFILE/RLIMIT_MEMLOCK so that we can reset it later when
+          * transitioning from the initrd to the main systemd or suchlike. */
+-- 
+2.43.0
+
