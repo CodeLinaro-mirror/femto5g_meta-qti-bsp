@@ -32,8 +32,13 @@ TECHPACK_MAKE_ARGS = "KBUILD_EXTRA_SYMBOLS=${HDCP_QSEECOM_PATCH}/Module.symvers"
 # Instead, clear TECHPACK_MAKE_ARGS and append hdcp_qseecom to the BitBake
 # variable so both symvers files end up in the single quoted argument that
 # module_do_compile passes to make.
+#
+# quin-gvm-gen4-5 hits the exact same issue (msm_hyp.ko needs habmm_* from
+# kernel-module-soc-modules), so apply the same fix there too.
 TECHPACK_MAKE_ARGS:gvm-gen5 = ""
 KBUILD_EXTRA_SYMBOLS:append:gvm-gen5 = " ${HDCP_QSEECOM_PATCH}/Module.symvers"
+TECHPACK_MAKE_ARGS:quin-gvm-gen4-5 = ""
+KBUILD_EXTRA_SYMBOLS:append:quin-gvm-gen4-5 = " ${HDCP_QSEECOM_PATCH}/Module.symvers"
 
 inherit qti-techpack
 
