@@ -3,6 +3,8 @@ QTI_SYSTEMD_INC = ""
 QTI_SYSTEMD_INC:qti-distro-base = "${THISDIR}/qti-systemd.inc"
 include ${QTI_SYSTEMD_INC}
 
+PACKAGECONFIG:append = " ${@bb.utils.filter('DISTRO_FEATURES', 'seccomp', d)}"
+
 do_install:append() {
     sed -i '/group:wheel/d' ${D}${exec_prefix}/lib/tmpfiles.d/systemd.conf
     if ${@bb.utils.contains_any('MACHINE_FEATURES', 'qti-vm', 'true', 'false', d)}; then
