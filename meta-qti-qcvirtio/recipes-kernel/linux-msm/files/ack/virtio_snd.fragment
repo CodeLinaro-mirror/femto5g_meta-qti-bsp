@@ -1,0 +1,10 @@
+# virtio_snd.fragment
+#
+# Kernel config fragment for virtio-snd OOT module support.
+# Applied via auto.conf.soc to the soc-repo OOT make build.
+#
+# ACK-sourced modules (source copied from common/ by copy_common_sources()):
+#   CONFIG_SND_VIRTIO      -> common/sound/virtio/
+#
+
+CONFIG_SND_VIRTIO=m
