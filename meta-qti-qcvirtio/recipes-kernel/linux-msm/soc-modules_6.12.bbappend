@@ -14,7 +14,7 @@
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
-KERNEL_MODULE_AUTOLOAD:append = " gpio-virtio i2c-virtio spi-virtio"
+KERNEL_MODULE_AUTOLOAD:append = " gpio-virtio i2c-virtio spi-virtio virtio-usb"
 
 SRC_URI:append = " file://ack/0001-soc-repo-virtio-gpu-wire-OOT-Kbuild-Makefile.patch"
 SRC_URI:append = " file://ack/0001-soc-repo-virtio-snd-wire-OOT-Kbuild-Makefile.patch"

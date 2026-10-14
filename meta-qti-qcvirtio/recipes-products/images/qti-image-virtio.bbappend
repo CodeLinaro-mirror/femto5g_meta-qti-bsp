@@ -11,6 +11,7 @@ IMAGE_INSTALL += "\
 IMAGE_INSTALL:append = " \
     ${@bb.utils.contains('DISTRO_FEATURES', 'opengl', \
         'mesa-megadriver libgallium libegl-mesa libgles2-mesa libgbm', '', d)} \
+    ${@bb.utils.contains('PREFERRED_VERSION_linux-msm', '6.12', 'virtio-usb', '', d)} \
 "
 
 IMAGE_INSTALL += "gstreamer1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad"
