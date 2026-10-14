@@ -11,6 +11,7 @@ SRC_URI:append = " \
         file://0003-lxc-handle-cgroup-device-not-available-gracefully.patch \
         file://0005-add-lxc-daemon-tool.patch \
         file://0006-cgroup-hybrid-mode-refine.patch \
+        file://0007-fix-monitor-cgroup-leak.patch \
 "
 
 FILES:${PN} += "lxc/bin"
