@@ -14,7 +14,7 @@ IMAGE_INSTALL:append = " \
     ${@bb.utils.contains('PREFERRED_VERSION_linux-msm', '6.12', 'virtio-usb', '', d)} \
 "
 
-IMAGE_INSTALL += "gstreamer1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad"
+IMAGE_INSTALL += "gstreamer1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad chrony chronyc"
 
 IMAGE_INSTALL:append:gvm-gen4-5-virtio = " weston weston-init weston-examples libgallium"
 

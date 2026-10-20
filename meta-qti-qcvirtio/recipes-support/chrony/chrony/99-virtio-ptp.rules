@@ -1,0 +1,7 @@
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
+# UTC clocks may have different types for historical reasons (leap seconds)
+SUBSYSTEM=="ptp", ATTR{clock_name}=="Virtio PTP type [034]/variant *", SYMLINK+="ptp_virtio", TAG+="systemd"
+SUBSYSTEM=="ptp", ATTR{clock_name}=="Virtio PTP type 1/variant 0", SYMLINK+="ptp_virtio_tai", TAG+="systemd"
+SUBSYSTEM=="ptp", ATTR{clock_name}=="Virtio PTP type 2/variant 0", SYMLINK+="ptp_virtio_monotonic", TAG+="systemd"
