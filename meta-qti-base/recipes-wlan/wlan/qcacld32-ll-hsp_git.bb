@@ -57,36 +57,12 @@ _WLAN_CFG_OVERRIDE = "\
                         CONFIG_DP_MULTIPASS_SUPPORT=n \
                         CONFIG_FEATURE_DELAYED_PEER_OBJ_DESTROY=n \
                         CONFIG_FEATURE_WLAN_CH_AVOID_EXT=y \
-                        CONFIG_MULTI_IF_NAME=\"${_MODNAME}\" \
                         "
 EXTRA_OEMAKE:append = " WLAN_CFG_OVERRIDE=${_WLAN_CFG_OVERRIDE}"
 
-EXT_MODULE = "wlan/qcacld-3.0"
-MODNAME_MODULE = "qca6490_modules"
-TECHPACK_MODULE_OUT = "${WORKDIR}/wlan/qcacld-3.0"
-TECHPACK_MODULES = "qca6698.ko"
-
-do_configure:append() {
-    if ${@bb.utils.contains('PREFERRED_VERSION_linux-msm', '6.12', 'true', 'false', d)}; then
-        sed -i 's/.*qca_cld3_{}.ko.*/        out = "${TECHPACK_MODULES}"/' ${BSPDIR}/wlan/qcacld-3.0/wlan_qcacld3_modules.bzl
-        CFG_FILE=${BSPDIR}/wlan/qcacld-3.0/configs/autogvm_gki_qca6490_defconfig
-        for cfg in ${_WLAN_CFG_OVERRIDE}
-        do
-            item="${cfg%=*}"
-            if (( `grep -c "$item" ${CFG_FILE}` )); then
-                sed -i "/$item/c\\$cfg" "${CFG_FILE}"
-            else
-                echo "$cfg" >> ${CFG_FILE}
-            fi
-        done
-    fi
-}
-
 do_install() {
-    # install modules
-    install -d ${D}/${nonarch_base_libdir}/modules/${KERNEL_VERSION}
-    install -d ${D}/${nonarch_base_libdir}/modules/${KERNEL_VERSION}/extra
-    install -m 0644 ${S}/${_MODNAME}.ko ${D}/${nonarch_base_libdir}/modules/${KERNEL_VERSION}/extra
+    module_do_install
+
     install -d ${FIRMWARE_PATH}
     install -d ${D}${includedir}/qcacld/
     install -m 0644 ${S1}/utils/nlink/inc/wlan_nlink_common.h ${D}${includedir}/qcacld/
@@ -99,10 +75,5 @@ do_install() {
     install -D -m 0644 ${WORKDIR}/device/qcom/wlan/msm_auto/WCNSS_qcom_cfg_qca6490.ini ${FIRMWARE_PATH}/WCNSS_qcom_cfg.ini
     install -D -m 0644 ${WORKDIR}/device/qcom/wlan/msm_auto/wlan_mac_hst_1.bin ${FIRMWARE_PATH}/wlan_mac.bin
 
-    install -d ${D}${nonarch_base_libdir}/firmware/${FW_PATH_NAME}/
-    ln -sf /firmware/image/${FW_PATH_NAME}/amss20.bin ${D}${nonarch_base_libdir}/firmware/${FW_PATH_NAME}/
-    ln -sf /firmware/image/${FW_PATH_NAME}/bdwlan02.e03 ${D}${nonarch_base_libdir}/firmware/${FW_PATH_NAME}/
-    ln -sf /firmware/image/${FW_PATH_NAME}/bdwlan02.e02 ${D}${nonarch_base_libdir}/firmware/${FW_PATH_NAME}/
-    ln -sf /firmware/image/${FW_PATH_NAME}/bdwlan.elf ${D}${nonarch_base_libdir}/firmware/${FW_PATH_NAME}/
-    ln -sf /firmware/image/${FW_PATH_NAME}/m3.bin ${D}${nonarch_base_libdir}/firmware/${FW_PATH_NAME}/
+    ln -sf /firmware/image/${FW_PATH_NAME} ${D}${nonarch_base_libdir}/firmware/${FW_PATH_NAME}
 }
