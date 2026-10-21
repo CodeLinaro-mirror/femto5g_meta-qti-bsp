@@ -17,6 +17,7 @@ IMAGE_INSTALL:append = " \
 IMAGE_INSTALL += "gstreamer1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad chrony chronyc"
 
 IMAGE_INSTALL:append = "${@bb.utils.contains('VARIANT', 'debug', ' linuxptp', '', d)}"
+IMAGE_INSTALL:append = "${@bb.utils.contains('VARIANT', 'debug', ' kernel-selftest', '', d)}"
 
 IMAGE_INSTALL:append:gvm-gen4-5-virtio = " weston weston-init weston-examples libgallium alsa-utils i2c-tools spidev-test spitools"
 
