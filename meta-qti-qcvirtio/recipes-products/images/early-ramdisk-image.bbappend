@@ -12,4 +12,5 @@ KERNEL_VERSION = "${@oe.utils.read_file('${STAGING_KERNEL_BUILDDIR}/kernel-abive
 IMAGE_INSTALL:append:gvm-gen4-5-virtio = " \
     kernel-module-virtio-dma-buf-${KERNEL_VERSION} \
     kernel-module-virtio-gpu-${KERNEL_VERSION} \
+    kernel-module-virtio-snd-${KERNEL_VERSION} \
 "
