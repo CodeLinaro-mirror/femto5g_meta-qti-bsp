@@ -5,16 +5,20 @@ DEPENDS += "\
     ${@bb.utils.contains('DISTRO_FEATURES', 'qti-avb', 'avbtool-native', '', d)} \
     dtc-native \
     kernel-aosp-tools-native \
+    ${@bb.utils.contains('PREFERRED_PROVIDER_virtual/kernel', 'linux-ack', 'qcom-dtc-native', '', d)} \
     mkdtimg-native \
     sectools-native \
     virtual/kernel \
 "
 
+do_merge_dtbs[depends] += "virtual/kernel:do_shared_workdir"
+
 do_merge_dtbs() {
+     export PATH="${STAGING_KERNEL_BUILDDIR}/bin:${PATH}"
      install -d ${DEPLOY_DIR_IMAGE}/build-artifacts/techpack-dtbs
      install -d ${DEPLOY_DIR_IMAGE}/dtbs
 
-     if ${@oe.utils.version_less_or_equal('PREFERRED_VERSION_linux-msm', '6.0', 'true', 'false', d)}; then
+     if ${@oe.utils.version_less_or_equal(bb.utils.contains('PREFERRED_PROVIDER_virtual/kernel', 'linux-ack', 'PREFERRED_VERSION_linux-ack', 'PREFERRED_VERSION_linux-msm', d), '6.0', 'true', 'false', d)}; then
          ${STAGING_BINDIR_NATIVE}/build/android/merge_dtbs.py \
          ${DEPLOY_DIR_IMAGE}/build-artifacts/dtb \
          ${DEPLOY_DIR_IMAGE}/build-artifacts/techpack-dtbs \
@@ -29,7 +33,7 @@ do_merge_dtbs() {
              ${DEPLOY_DIR_IMAGE}/dtbos
          fi
      else
-         ${STAGING_BINDIR_NATIVE}/build/android/merge_dtbs.py \
+         KERNEL_TARGET=autogvm ${STAGING_BINDIR_NATIVE}/build/android/merge_dtbs.py \
          --base ${DEPLOY_DIR_IMAGE}/build-artifacts/dtb \
          --techpack ${DEPLOY_DIR_IMAGE}/build-artifacts/techpack-dtbs \
          --out ${DEPLOY_DIR_IMAGE}/dtbs
@@ -37,7 +41,7 @@ do_merge_dtbs() {
          if ${@bb.utils.contains('MACHINE_FEATURES', 'dt-overlay', 'true', 'false', d)}; then
              install -d ${DEPLOY_DIR_IMAGE}/build-artifacts/techpack-dtbos
              install -d ${DEPLOY_DIR_IMAGE}/dtbos
-             ${STAGING_BINDIR_NATIVE}/build/android/merge_dtbs.py \
+             KERNEL_TARGET=autogvm ${STAGING_BINDIR_NATIVE}/build/android/merge_dtbs.py \
              --base ${DEPLOY_DIR_IMAGE}/build-artifacts/dtbo \
              --techpack ${DEPLOY_DIR_IMAGE}/build-artifacts/techpack-dtbos \
              --out ${DEPLOY_DIR_IMAGE}/dtbos
@@ -50,6 +54,7 @@ do_merge_dtbs[cleandirs] = " \
      ${DEPLOY_DIR_IMAGE}/dtbs \
      ${@bb.utils.contains('MACHINE_FEATURES', 'dt-overlay', '${DEPLOY_DIR_IMAGE}/dtbos ', ' ', d)} \
 "
+do_merge_dtbs[depends] += "${@bb.utils.contains('PREFERRED_PROVIDER_virtual/kernel', 'linux-ack', 'qcom-devicetree:do_deploy', '', d)}"
 
 addtask do_merge_dtbs after do_image before do_makeboot
 

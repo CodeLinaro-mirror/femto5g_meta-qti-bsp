@@ -7,6 +7,7 @@ LIC_FILES_CHKSUM = "file://${QTI_LICENSE_DIR}/${LICENSE};md5=b796c0007db682166a1
 
 DEPENDS += "\
     adreno \
+    displaydlkm \
     display-commonsys-intf-linux \
     gbm \
     gbm-headers \
@@ -18,8 +19,8 @@ DEPENDS += "\
     videodlkm \
 "
 
-DEPENDS:append:quin-gvm-gen4-5 = " displaydlkm"
-DEPENDS:append:gvm-gen4-5 = " displaydlkm"
+DEPENDS:remove:quin-gvm-gen4 = "displaydlkm"
+DEPENDS:remove:qtiquingvm8295 = "displaydlkm"
 
 SRC_URI = "${PATH_TO_REPO}/gstreamer/gst-plugins-qti-oss/.git;protocol=${PROTO};destsuffix=gstreamer/gst-plugins-qti-oss;usehead=1"
 SRCREV = "${AUTOREV}"
@@ -27,16 +28,16 @@ S = "${WORKDIR}/gstreamer/gst-plugins-qti-oss/gst-plugin-qvdeinterlace"
 
 inherit meson pkgconfig
 
-CFLAGS += "-I${STAGING_INCDIR}/${PREFERRED_PROVIDER_virtual/kernel}"
+CFLAGS += "\
+    -I${STAGING_INCDIR}/${PREFERRED_PROVIDER_virtual/kernel} \
+    -I${STAGING_INCDIR}/${PREFERRED_PROVIDER_virtual/kernel}/display \
+"
 
-CFLAGS:append:quin-gvm-gen4-5 = " -I${STAGING_INCDIR}/${PREFERRED_PROVIDER_virtual/kernel}/display"
-CFLAGS:append:gvm-gen4-5 = " -I${STAGING_INCDIR}/${PREFERRED_PROVIDER_virtual/kernel}/display"
-EXTRA_OEMESON:append:quin-gvm-gen4-5 = " \
-     -Dmmmcolorfmt=true \
-"
-EXTRA_OEMESON:append:gvm-gen4-5 = " \
-     -Dmmmcolorfmt=true \
-"
+CFLAGS:remove:quin-gvm-gen4 = "-I${STAGING_INCDIR}/${PREFERRED_PROVIDER_virtual/kernel}/display"
+CFLAGS:remove:qtiquingvm8295 = "-I${STAGING_INCDIR}/${PREFERRED_PROVIDER_virtual/kernel}/display"
+
+EXTRA_OEMESON:append:quin-gvm-gen4 = " -Dmmmcolorfmt=false"
+EXTRA_OEMESON:append:qtiquingvm8295 = " -Dmmmcolorfmt=false"
 
 SOLIBS = ".so"
 FILES_SOLIBSDEV = ""

@@ -5,7 +5,7 @@ LICENSE = "GPL-2.0-only"
 LIC_FILES_CHKSUM = "file://${COREBASE}/meta/files/common-licenses/\
 ${LICENSE};md5=801f80980d171dd6425610833a22dbe6"
 
-DEPENDS = "wlan-devicetree"
+PROVIDES += "kernel-module-wlan-platform"
 
 SRC_URI = "${PATH_TO_REPO}/vendor/qcom/opensource/wlan/platform/.git;protocol=${PROTO};destsuffix=vendor/qcom/opensource/wlan/platform;;usehead=1"
 SRCREV = "${AUTOREV}"
@@ -18,6 +18,7 @@ TECHPACK_MODULES:append = " cnss_utils/cnss_utils.ko"
 TECHPACK_MODULES:append = " cnss_utils/wlan_firmware_service.ko"
 TECHPACK_MODULES:append = " cnss_utils/cnss_plat_ipc_qmi_svc.ko"
 TECHPACK_MODULES:append = " cnss_genl/cnss_nl.ko"
+TECHPACK_MODULES:append = " cnss_genl/cnss_prealloc.ko"
 
 inherit qti-techpack
 
@@ -56,7 +57,7 @@ EXTRA_OEMAKE:append = " ${WLAN_PLATFORM_CFG}"
 TECHPACK_MAKE_ARGS = "${EXTRA_OEMAKE} QTI_TECHPACK=true"
 
 do_install:append(){
-    dlkmdir=${D}${includedir}/wlan-platform
+    dlkmdir=${D}${includedir}/kernel-module-wlan-platform
     install -d ${dlkmdir}
     install -d ${dlkmdir}/inc
     install -m 0644 ${S}/Module.symvers ${dlkmdir}/
@@ -68,6 +69,7 @@ RPROVIDES:${PN} += "kernel-module-cnss-plat-ipc-qmi-svc-${KERNEL_VERSION}"
 RPROVIDES:${PN} += "kernel-module-wlan-firmware-service-${KERNEL_VERSION}"
 RPROVIDES:${PN} += "kernel-module-cnss-utils-${KERNEL_VERSION}"
 RPROVIDES:${PN} += "kernel-module-cnss2-${KERNEL_VERSION}"
+RPROVIDES:${PN} += "kernel-module-cnss-prealloc-${KERNEL_VERSION}"
 
 FILES:${PN} += "${nonarch_base_libdir}/modules/${KERNEL_VERSION}/*"
-FILES:${PN} += "${includedir}/wlan-platform/*"
+FILES:${PN} += "${includedir}/kernel-module-wlan-platform/*"

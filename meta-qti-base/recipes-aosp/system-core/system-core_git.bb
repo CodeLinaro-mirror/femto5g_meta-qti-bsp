@@ -7,6 +7,7 @@ LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://NOTICE;md5=c1a3ff0b97f199c7ebcfdd4d3fed238e"
 
 DEPENDS += "ext4-utils glib-2.0 libbase libcutils libmincrypt libutils virtual/kernel-headers openssl system-core-adbd"
+DEPENDS += "${@bb.utils.contains('MACHINE_FEATURES', 'qti-hypervisor', '', 'vmm-lib', d)}"
 
 PR = "r19"
 
@@ -20,12 +21,19 @@ inherit autotools pkgconfig systemd useradd
 COMPOSITION = "901D"
 
 SYSTEMD_PACKAGES = "${PN}-dlkm"
+SYSTEMD_PACKAGES += "${@bb.utils.contains('MACHINE_FEATURES', 'qti-gvm', '${PN}-mount-ab', '', d)}"
 SYSTEMD_SERVICE:${PN}-dlkm = "dlkm.service"
+SYSTEMD_SERVICE:${PN}-mount-ab = "mount_ab.service"
 
 USERADD_PACKAGES = "${PN}-leprop"
 
 GROUPADD_PARAM:${PN}-leprop = "leprop"
 USERADD_PARAM:${PN}-leprop = "-g leprop --no-create-home --shell /bin/false leprop"
+
+USERADD_PACKAGES += "${@bb.utils.contains('MACHINE_FEATURES', 'qti-hypervisor', '', '${PN}-disksymlink', d)}"
+
+GROUPADD_PARAM:${PN}-disksymlink = "${@bb.utils.contains('MACHINE_FEATURES', 'qti-hypervisor', '', 'disksymlink', d)}"
+USERADD_PARAM:${PN}-disksymlink = "${@bb.utils.contains('MACHINE_FEATURES', 'qti-hypervisor', '', '-g disksymlink --no-create-home --shell /bin/false disksymlink', d)}"
 
 CPPFLAGS += "-I${STAGING_INCDIR}/ext4_utils"
 
@@ -35,6 +43,7 @@ EXTRA_OECONF = "\
     --with-sanitized-headers=${STAGING_INCDIR}/${PREFERRED_PROVIDER_virtual/kernel} \
     --disable-debuggerd \
     --disable-libsync \
+    ${@bb.utils.contains('DEPENDS', 'vmm-lib', '--enable-disksymlink', '--disable-disksymlink', d)} \
 "
 
 do_install:append() {
@@ -74,12 +83,24 @@ do_install:append() {
         install -m 0644 ${S}/rootdir/etc/init_post_boot.service -D ${D}${systemd_unitdir}/system/init_post_boot.service
 
         install -m 0644 ${S}/rootdir/etc/init_early_boot.service -D ${D}${systemd_unitdir}/system/init_early_boot.service
+
         ln -sf ${systemd_unitdir}/system/init_early_boot.service \
             ${D}${systemd_unitdir}/system/sysinit.target.wants/init_early_boot.service
 
         install -m 0644 ${S}/leproperties/leprop.service -D ${D}${systemd_unitdir}/system/leprop.service
         ln -sf ${systemd_unitdir}/system/leprop.service \
             ${D}${systemd_unitdir}/system/multi-user.target.wants/leprop.service
+
+        if ${@bb.utils.contains('MACHINE_FEATURES', 'qti-hypervisor', 'false', 'true', d)}; then
+            install -m 0644 ${S}/disksymlink/disksymlink.service -D ${D}${systemd_unitdir}/system/disksymlink.service
+            ln -sf ${systemd_unitdir}/system/disksymlink.service \
+                ${D}${systemd_unitdir}/system/multi-user.target.wants/disksymlink.service
+        fi
+
+        if ${@bb.utils.contains('MACHINE_FEATURES', 'qti-gvm', 'true', 'false', d)}; then
+            install -m 0750 ${S}/rootdir/etc/mount_ab.sh -D ${D}${sysconfdir}/initscripts/mount_ab
+            install -m 0644 ${S}/rootdir/etc/mount_ab.service -D ${D}${systemd_unitdir}/system/mount_ab.service
+        fi
 
         # update usb.service to depend on var-volatile.mount
         sed -i -e '/^After/d' ${D}${systemd_unitdir}/system/usb.service
@@ -106,6 +127,8 @@ do_install:append() {
 }
 
 PACKAGES =+ "${PN}-usb ${PN}-dlkm ${PN}-post-boot ${PN}-early-boot ${PN}-leprop"
+PACKAGES =+ "${@bb.utils.contains('MACHINE_FEATURES', 'qti-hypervisor', '', '${PN}-disksymlink', d)}"
+PACKAGES =+ "${@bb.utils.contains('MACHINE_FEATURES', 'qti-gvm', '${PN}-mount-ab', '', d)}"
 
 SYSTEMD_SERVICE:${PN}-post-boot = "init_post_boot.service"
 SYSTEMD_AUTO_ENABLE:${PN}-post-boot = "disable"
@@ -140,6 +163,11 @@ FILES:${PN}-early-boot += "\
     ${sysconfdir}/initscripts/init_early_boot \
 "
 
+FILES:${PN}-mount-ab += "\
+    ${systemd_unitdir}/system/mount_ab.service \
+    ${sysconfdir}/initscripts/mount_ab \
+"
+
 FILES:${PN}-leprop += "\
     ${sbindir}/leprop-service \
     ${bindir}/getprop \
@@ -148,6 +176,14 @@ FILES:${PN}-leprop += "\
     ${systemd_unitdir}/system/multi-user.target.wants/leprop.service \
     ${sysconfdir}/build.prop \
 "
+
+DISKSYMLINK_FILES = "\
+    ${sbindir}/disksymlink-service \
+    ${systemd_unitdir}/system/disksymlink.service \
+    ${systemd_unitdir}/system/multi-user.target.wants/disksymlink.service \
+"
+
+FILES:${PN}-disksymlink += "${@bb.utils.contains('MACHINE_FEATURES', 'qti-hypervisor', '', '${DISKSYMLINK_FILES}', d)}"
 
 ALLOW_EMPTY:${PN} = "1"
 ALLOW_EMPTY:${PN}-dev = "1"

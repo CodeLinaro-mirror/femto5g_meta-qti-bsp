@@ -9,9 +9,16 @@ SRC_URI:append = " \
     file://0001-systemd-avoid-active-seat-change-to-NULL.patch \
     file://60-misc.rules \
     file://0001-systemd-config-linger-for-root-user.patch \
+    file://0035-systemd-Change-job-print-method-to-Normal-way.patch \
+    file://0036-systemd-logind-handle-qcom-power-mode-on-sleep-events.patch \
+    file://0001-journal-replace-a-bunch-of-assert-with-friendlier-ch.patch \
 "
 
+SRC_URI:append:quin-gvm-gen4-5 = " file://70-vblk.rules"
+
 SRC_URI:append:gvm-gen5 = " file://60-vblk.rules"
+
+SRC_URI:append:gvm-gen4-5 = " file://60-vblk.rules"
 
 SRC_URI:append:sa81x5 = " file://0001-systemd-add-slotselect-support-in-fstab.patch"
 
@@ -71,6 +78,15 @@ do_install:append () {
         install -m 0664 ${WORKDIR}/linux-msm-6.12_modules_load.conf ${D}${sysconfdir}/modules-load.d/
     fi
 }
+
+do_install:append:quin-gvm-gen4-5() {
+    install -m 0644 ${WORKDIR}/70-vblk.rules ${D}${sysconfdir}/udev/rules.d/
+}
+
 do_install:append:gvm-gen5() {
+    install -m 0644 ${WORKDIR}/60-vblk.rules ${D}${sysconfdir}/udev/rules.d/
+}
+
+do_install:append:gvm-gen4-5() {
     install -m 0644 ${WORKDIR}/60-vblk.rules ${D}${sysconfdir}/udev/rules.d/
 }

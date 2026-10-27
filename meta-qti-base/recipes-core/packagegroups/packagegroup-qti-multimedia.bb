@@ -17,11 +17,11 @@ RDEPENDS:${PN} = "\
         gstreamer1.0-plugins-good \
         gstreamer1.0-plugins-bad \
         gstreamer1.0-plugins-qvconv\
-        ${@bb.utils.contains('DISTRO_FEATURES', 'qti-omx', 'gstreamer1.0-omx mm-vdec-omx-test-lite mm-venc-omx-test-lite', '', d)} \
         ${@bb.utils.contains('DISTRO_FEATURES', 'qti-codec2', 'codec2 gstreamer1.0-plugins-codec2 gstreamer1.0-plugins-vesdeliver gstreamer1.0-plugins-drmdecryptor drm-player-example', '', d)} \
         ${@bb.utils.contains('DISTRO_FEATURES', 'qti-gstdeinterlace', 'gstreamer1.0-plugins-qvdeinterlace', '', d)} \
         ${@bb.utils.contains('DISTRO_FEATURES', 'qti-gstqvrate', 'gstreamer1.0-plugins-qvrate', '', d)} \
         ${@bb.utils.contains('DISTRO_FEATURES', 'qti-gstqvais', 'gstreamer1.0-plugin-qvais', '', d)} \
+        ${@bb.utils.contains('DISTRO_FEATURES', 'qti-gstqcarcamsrc', 'gstreamer1.0-plugins-qcarcamsrc', '', d)} \
         gst-qv-codec-test \
         gstreamer1.0-plugins-extpoolsink \
 "
@@ -46,3 +46,10 @@ RDEPENDS:${PN}:remove:sa8797 = "\
         videodlkm \
 "
 
+RDEPENDS:${PN}:remove:gvm-gen5 = "\
+        ${@bb.utils.contains('DISTRO_FEATURES', 'qti-codec2', 'gstreamer1.0-plugins-codec2', '', d)} \
+"
+
+RDEPENDS:${PN}:append:gvm-gen5 = " \
+        ${@bb.utils.contains('DISTRO_FEATURES', 'qti-codec2', ' gstreamer1.0-plugins-codec2-gen5', '', d)} \
+"

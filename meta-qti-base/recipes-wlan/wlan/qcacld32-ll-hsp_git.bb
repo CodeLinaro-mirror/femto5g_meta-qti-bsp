@@ -39,15 +39,16 @@ EXTRA_OEMAKE:append = " \
                        DYNAMIC_SINGLE_CHIP=${_MODNAME} \
                        MODNAME=${_MODNAME} \
                        WLAN_CTRL_NAME=${_WLAN_CTRL_NAME} \
+                       LINUX_BUILD_TOP=${_LINUX_BUILD_TOP} \
+                       CONFIG_WLAN_PLACEMARKER_PREFIX=108 \
                        "
 
 _WLAN_CFG_OVERRIDE = "\
-                        LINUX_BUILD_TOP=${_LINUX_BUILD_TOP} \
                         CONFIG_WLAN_OPEN_P2P_INTERFACE=y \
                         CONFIG_SUPPORT_P2P_BY_ONE_INTF_WLAN=n \
-                        CONFIG_WLAN_PLACEMARKER_PREFIX=108 \
                         CONFIG_CNSS_GENL=n \
                         CONFIG_QCOM_TDLS=n \
+                        CONFIG_WLAN_SYSFS_TDLS_PEERS=n \
                         CONFIG_CFG_MAX_STA_VDEVS=4 \
                         CONFIG_CFG_BMISS_OFFLOAD_MAX_VDEV=4 \
                         CONFIG_BAND_6GHZ=y \
@@ -74,10 +75,5 @@ do_install() {
     install -D -m 0644 ${WORKDIR}/device/qcom/wlan/msm_auto/WCNSS_qcom_cfg_qca6490.ini ${FIRMWARE_PATH}/WCNSS_qcom_cfg.ini
     install -D -m 0644 ${WORKDIR}/device/qcom/wlan/msm_auto/wlan_mac_hst_1.bin ${FIRMWARE_PATH}/wlan_mac.bin
 
-    install -d ${D}${nonarch_base_libdir}/firmware/${FW_PATH_NAME}/
-    ln -sf /firmware/image/${FW_PATH_NAME}/amss20.bin ${D}${nonarch_base_libdir}/firmware/${FW_PATH_NAME}/
-    ln -sf /firmware/image/${FW_PATH_NAME}/bdwlan02.e03 ${D}${nonarch_base_libdir}/firmware/${FW_PATH_NAME}/
-    ln -sf /firmware/image/${FW_PATH_NAME}/bdwlan02.e02 ${D}${nonarch_base_libdir}/firmware/${FW_PATH_NAME}/
-    ln -sf /firmware/image/${FW_PATH_NAME}/bdwlan.elf ${D}${nonarch_base_libdir}/firmware/${FW_PATH_NAME}/
-    ln -sf /firmware/image/${FW_PATH_NAME}/m3.bin ${D}${nonarch_base_libdir}/firmware/${FW_PATH_NAME}/
+    ln -sf /firmware/image/${FW_PATH_NAME} ${D}${nonarch_base_libdir}/firmware/${FW_PATH_NAME}
 }

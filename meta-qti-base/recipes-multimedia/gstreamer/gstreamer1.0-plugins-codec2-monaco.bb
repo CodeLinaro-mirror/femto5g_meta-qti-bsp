@@ -9,7 +9,6 @@ DEPENDS += "\
     codec2 \
     glib-2.0 \
     gstreamer1.0 \
-    gstreamer1.0-plugins-bad \
     gstreamer1.0-plugins-base \
     libdrm \
     libxml2 \
@@ -42,11 +41,8 @@ CXXFLAGS += "\
 "
 
 EXTRA_OEMESON += "\
-    -Dusedmaheap=true \
-    -Dagl-c2service=true \
     -Dav1-dec=enabled \
     -Dmpeg2-dec=disabled \
-    -Dmmmcolorfmt=true \
     -Dqprange_option=op1 \
     -Dreport_frame_qp_option=op1 \
 "

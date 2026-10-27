@@ -1,10 +1,8 @@
 PROVIDES_NAME = "kernel-module-${_MODNAME}"
 
-DEPENDS += "wlan-platform-dlkm"
-inherit autotools-brokensep module qperf module-sign qti-kernel-arch-clang
-
-WLAN_PLATFORM_PATH = "${STAGING_INCDIR}/wlan-platform"
-WLAN_KBUILD_EXTRA = "KBUILD_EXTRA_SYMBOLS=${WLAN_PLATFORM_PATH}/Module.symvers"
+DEPENDS += "kernel-module-wlan-platform"
+DEPENDS:append:quin-gvm-gen4-5 = " kernel-module-soc-modules"
+WLAN_PLATFORM_PATH = "${STAGING_INCDIR}/kernel-module-wlan-platform"
 WLAN_PLATFORM_CFG = "\
                      CONFIG_CNSS_OUT_OF_TREE=y CONFIG_CNSS2=m \
                      CONFIG_CNSS2_QMI=y CONFIG_CNSS_QMI_SVC=m \
@@ -13,16 +11,15 @@ WLAN_PLATFORM_CFG = "\
                      CONFIG_CNSS2_CONDITIONAL_POWEROFF=y \
                      WLAN_PLATFORM_INC=${WLAN_PLATFORM_PATH}/inc \
                      CONFIG_AUTO_PLATFORM=y \
-                     KBUILD_EXTRA="${WLAN_KBUILD_EXTRA}" \
                    "
 EXTRA_OEMAKE:append = " ${WLAN_PLATFORM_CFG} "
 
 _LINUX_BUILD_TOP = "${WORKDIR}/wlan"
 
-SRC_URI:append = "\
+SRC_URI:append = " \
            file://0001-qcacld-3.0-Change-from-python-python3.patch \
            "
-
+inherit autotools-brokensep module qperf module-sign qti-kernel-arch-clang
 do_unpack[deptask] = "do_populate_sysroot"
 do_compile:prepend() {
     #Add gnu99 for compiler compatible issues
@@ -52,7 +49,7 @@ RPROVIDES:${PN} += "${PROVIDES_NAME}-${KERNEL_VERSION}"
 
 FILES:${PN} += "${nonarch_base_libdir}/firmware/wlan/*"
 FILES:${PN} += "${nonarch_base_libdir}/firmware/*"
-FILES:${PN} += "${nonarch_base_libdir}/modules/${KERNEL_VERSION}/extra/*"
+FILES:${PN} += "${nonarch_base_libdir}/modules/${KERNEL_VERSION}/*"
 
 LDFLAGS:aarch64 = "-O1 --hash-style=gnu --as-needed"
 
