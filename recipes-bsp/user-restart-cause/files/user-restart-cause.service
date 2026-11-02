@@ -12,7 +12,9 @@ Before=umount.target reboot.target
 [Service]
 Type=oneshot
 TimeoutStartSec=10s
-ExecStart=/bin/sh -c 'set -eu; ts=$(/bin/date +%%s); exec /usr/bin/faultdbg -e RESTART_CAUSE_QMI_SET -C 255 -S 6 -B 0 -T "$((ts * 1000))"'
+ExecStart=/bin/sh -c 'set -eu; ts_ms=$(/bin/date +%%s%%3N); echo "Restart-time:$ts_ms"; exec /usr/bin/faultdbg -e RESTART_CAUSE_QMI_SET -C 255 -S 6 -B 0 -T "$ts_ms"'
+StandardOutput=journal+console
+StandardError=journal+console
 
 [Install]
 WantedBy=reboot.target
