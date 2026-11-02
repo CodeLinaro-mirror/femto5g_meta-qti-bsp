@@ -39,12 +39,11 @@ RDEPENDS:packagegroup-android-utils-base = "\
     ${@oe.utils.conditional('PROPERTIES_SUPPORT', 'True', 'system-prop', '', d)} \
     "
 
-ADDON_SCRIPTS ?= ""
+ADDON_SCRIPTS ?= "dsp-remoteproc-start"
 ADDON_SCRIPTS:neo = "helios-start"
 ADDON_SCRIPTS:qcs610-odk-64 = "cdsp-start"
 ADDON_SCRIPTS:vienna = "cdsp-start start-subsys"
 ADDON_SCRIPTS:seraph = "cdsp-start"
-ADDON_SCRIPTS:alor = "dsp-remoteproc-start"
 
 # Startup scripts needed during device bootup
 RDEPENDS:packagegroup-startup-scripts-base = "\
