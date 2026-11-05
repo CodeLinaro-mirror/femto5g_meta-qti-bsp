@@ -105,6 +105,7 @@ EARLY_RAMDISK_KERNEL_MODULES = "\
     kernel-module-virtio-mmio-${KERNEL_VERSION} \
     kernel-module-kiumd-${KERNEL_VERSION} \
     kernel-module-iommu-iova-map-${KERNEL_VERSION} \
+    kernel-module-tz-ffi-${KERNEL_VERSION} \
     kernel-module-scm-user-intf-${KERNEL_VERSION} \
     kernel-module-scm-user-intf-sec-${KERNEL_VERSION} \
     kernel-module-vfio-platform-base-${KERNEL_VERSION} \
