@@ -27,6 +27,7 @@ CONFIG_NL80211_TESTMODE=y
 CONFIG_MHI_BUS_DEBUG=y
 CONFIG_DUMMY=m
 CONFIG_SPI_SPIDEV=m
+CONFIG_USB_GADGET=y
 
 # Integer and hex type Kconfig symbols used directly as values in soc-repo
 # .c source files. Must be present in autoconf.h so the compiler can resolve them.
