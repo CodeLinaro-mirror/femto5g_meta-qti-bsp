@@ -51,6 +51,7 @@ CORE_IMAGE_EXTRA_INSTALL += "\
               packagegroup-ru-qrtr-modem-server \
               resize-data \
               nbd-shutdown \
+              nbd-mount \
               collect-shutdown-logs \
               process-monitor \
               bist \
