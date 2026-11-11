@@ -1,35 +1,6 @@
 #!/bin/sh
-# Copyright (c) 2021 Qualcomm Innovation Center, Inc. All rights reserved.
-#
-# Redistribution and use in source and binary forms, with or without
-# modification, are permitted (subject to the limitations in the
-# disclaimer below) provided that the following conditions are met:
-#
-#     * Redistributions of source code must retain the above copyright
-#       notice, this list of conditions and the following disclaimer.
-#
-#     * Redistributions in binary form must reproduce the above
-#       copyright notice, this list of conditions and the following
-#       disclaimer in the documentation and/or other materials provided
-#       with the distribution.
-#
-#     * Neither the name of Qualcomm Innovation Center, Inc. nor the names of its
-#       contributors may be used to endorse or promote products derived
-#       from this software without specific prior written permission.
-#
-# NO EXPRESS OR IMPLIED LICENSES TO ANY PARTY'S PATENT RIGHTS ARE
-# GRANTED BY THIS LICENSE. THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT
-# HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED
-# WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
-# MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
-# IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
-# ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
-# GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
-# IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
-# OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
-# IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+# SPDX-License-Identifier: BSD-3-Clause-Clear
 
 err() {
     echo "<3>$*" > /dev/kmsg
@@ -669,7 +640,7 @@ do_nbdtab()
     # timeout= bounds a dead nbd link to -EIO instead of hanging forever
     # (hung_task panic); nbd0/rootfs needs a longer timeout than the rest
     # since it must stay up until shutdown exec's reboot(2).
-    echo "nbd0 $1 system.img.raw persist,timeout=180" > /etc/nbdtab
+    echo "nbd0 $1 system.img.raw persist,timeout=180 " > /etc/nbdtab
     echo "nbd1 $1 systemrw.img.raw  persist,timeout=20" >> /etc/nbdtab
     echo "nbd2 $1 persist.img.raw  persist,timeout=20" >> /etc/nbdtab
     echo "nbd3 $1 userdata.img.raw  persist,timeout=20" >> /etc/nbdtab
@@ -678,7 +649,7 @@ do_nbdtab()
     echo "nbd6 $1 default persist,timeout=20" >> /etc/nbdtab
     echo "nbd7 $1 manifest.bin persist,timeout=20" >> /etc/nbdtab
 
-    nbdclient nbd0 $portno # connect remote system.img
+    nbdclient nbd0 $portno -b 4096 # connect remote system.img
     nbdclient nbd1 $portno # connect remote systemrw.img
     nbdclient nbd2 $portno # connect remote persist.img
     nbdclient nbd3 $portno # connect remote userdata.img
@@ -708,15 +679,58 @@ do_nbdtab()
     # mount system.img
     mnt_dir="/mnt/system"
     mkdir -p $mnt_dir
-    mount -o rw /dev/nbd0 $mnt_dir
-    #umount /sys/kernel/debug /sys /proc /dev
+
+# Following code is for NBD dm-verity on rootfs
+# DM-Verity protection
+    partition="/dev/nbd0" # Define the source for verity
+    # if DM-Verity is enabled, then file verity.env is expected to be present
+    verity_cmdline="$(sed -e 's/ /\n/g' /proc/cmdline | egrep 'verity')"
+       if [ -n "$verity_cmdline" ] && [ -f /etc/verity.env ]; then
+        notice "DM-Verity enabled. Verifying NBD system image..."
+            source /etc/verity.env
+	   
+
+	
+        # Use veritysetup to open the NBD device
+        # This creates /dev/mapper/system
+        veritysetup open $partition system $partition $VERITY_ROOT_HASH \
+            --salt $VERITY_SALT \
+            --hash-offset $VERITY_HASH_OFFSET \
+            --data-blocks $VERITY_DATA_BLOCKS \
+            --fec-device $partition \
+            --fec-offset $VERITY_FEC_OFFSET \
+            --fec-roots $VERITY_FEC_ROOTS \
+            --root-hash-signature=/etc/verity_sig.txt \
+            --restart-on-corruption 
+
+    timeout=30
+        # Wait till the block device is available
+          while [ ! -e /dev/mapper/system ]; do
+             echo "waiting for /dev/mapper/system $partition"
+          sleep 1
+
+      ((timeout -= 1))
+              if [ "$timeout" -le 0 ]; then
+                   echo "verity setup failed with $partition not available"
+                  # reboot the device, with the reboot reason
+                /sbin/sys_reboot "dm-verity network device corrupted" -f
+              fi
+          done
+	  
+
+    echo "/dev/mapper/system ready, time = $counter ms"
+        mount -t ext4 -o ro,noatime /dev/mapper/system $mnt_dir
+    else
+        notice "DM-Verity disabled. Mounting raw NBD device..."
+        mount -t ext4 -o ro,noatime /dev/nbd0 $mnt_dir
+    fi
 
     ls -l /dev/ | grep nbd
     if [ $config_portno != "0" ]; then
         # mount hostmgr config readonly
         mnt_hostmgr_dir="/mnt/system/etc/csm/x100"
         mkdir -p $mnt_hostmgr_dir
-	st=$?
+    st=$?
         echo "mkdir status: $st"
         if [ $st -eq 0 ]; then
         while [ ! -d "$mnt_hostmgr_dir" ] || [ ! -b "/dev/nbd6p1" ]; do
@@ -742,54 +756,6 @@ do_nbdtab()
         fi
         mount | grep nbd6
     fi
-
-    # update systemd mount files to mount it from nbd devices
-    cd $mnt_dir/lib/systemd/system/
-    sed -i 's+/dev/disk/by-partlabel/systemrw+/dev/nbd1+g' systemrw.mount
-    sed -i 's+/dev/disk/by-partlabel/persist+/dev/nbd2+g' persist.mount
-    sed -i 's+/dev/disk/by-partlabel/userdata+/dev/nbd3+g' data.mount
-    sed -i 's+/dev/disk/by-partlabel/cache+/dev/nbd4+g' cache.mount
-
-    # nbd fs are network-backed: mark _netdev and After=network.target
-    # instead of the stock Before=local-fs.target, which silently drops.
-    for u in systemrw persist data cache; do
-        [ -f "$u.mount" ] || continue
-        grep -q '_netdev' "$u.mount" || \
-            sed -i 's/^\(Options=.*\)$/\1,_netdev,x-systemd.device-timeout=30s/' "$u.mount"
-        sed -i '/^DefaultDependencies=no$/d' "$u.mount"
-        sed -i '/^Before=local-fs.target$/d' "$u.mount"
-        grep -q '^After=network.target$' "$u.mount" || \
-            sed -i 's/^\[Unit\]$/[Unit]\nAfter=network.target/' "$u.mount"
-    done
-    if [ -f firmware-mount.service ]; then
-        sed -i '/modemDirCheck/,/modemDirCheckend/d' firmware-mount.service
-        sed -i 's+/dev/disk/by-partlabel/modem${SLOT_SUFFIX}+/dev/nbd5+g' firmware-mount.service
-        sed -i '/BindsTo=/d' firmware-mount.service
-        sed -i '/After=/d' firmware-mount.service
-    elif [ -f firmware.mount ]; then
-        sed -i 's+/dev/disk/by-partlabel/modem+/dev/nbd5+g' firmware.mount
-    else
-        echo "firmware.mount or firmware-mount.service are not found"
-    fi
-
-    if [ -f manifest-mount.service ]; then
-        sed -i '/manifestDirCheck/,/manifestDirCheckend/d' manifest-mount.service
-        sed -i '/\/dev\/disk\/by-partlabel\/manifest_b/d' manifest-mount.service
-        sed -i 's+/dev/disk/by-partlabel/manifest_a+/dev/nbd7+g' manifest-mount.service
-        sed -i '/BindsTo=/d' manifest-mount.service
-        sed -i '/After=/d' manifest-mount.service
-    elif [ -f manifest.mount ]; then
-        sed -i 's+/dev/disk/by-partlabel/manifest+/dev/nbd7+g' manifest.mount
-    else
-        echo "manifest.mount or manifest-mount.service are not found"
-    fi
-
-    # remove resize-data service
-    rm -f resize-data.service
-    # remove unused services
-    rm -f hlos-partition-repair.service
-    rm -f persist-backup.service
-    rm -f persist-backup.timer
 
     if [ -n "$4" ]; then
         # set debug transport
@@ -914,7 +880,10 @@ case $fstab_suffix in
 # DM-Verity protection
 # if DM-Verity is enabled, then file verity.env is expected to be present
 verity_cmdline="$(sed -e 's/ /\n/g' /proc/cmdline | egrep 'verity')"
-if [ -n "$verity_cmdline" ] && [ -f /etc/verity.env ]; then
+if [ -n "$verity_cmdline" ]; then
+    if [ ! -f /etc/verity.env ]; then
+        /sbin/sys_reboot "dm-verity metadata missing" -f
+    fi
     source /etc/verity.env
     veritysetup open $partition system $partition $VERITY_ROOT_HASH --salt $VERITY_SALT --hash-offset $VERITY_HASH_OFFSET --data-blocks $VERITY_DATA_BLOCKS --fec-device $partition --fec-offset $VERITY_FEC_OFFSET --fec-roots $VERITY_FEC_ROOTS --root-hash-signature=/etc/verity_sig.txt --restart-on-corruption
 
@@ -937,7 +906,8 @@ elif [ -n "$verity_cmdline" ] && [ ! -f /etc/verity.env ]; then
     echo "verity env is not present or corrupted"
     /sbin/sys_reboot "dm-verity device corrupted" -f
 else
-#case when dm-verity is not enabled
+#case when dm-verity is not enabled this should be never the case
+#Just keeping this for backward compatablity
     mount -o ro $partition $mnt_dir
 fi   # end of  if verity file exist check.
 
