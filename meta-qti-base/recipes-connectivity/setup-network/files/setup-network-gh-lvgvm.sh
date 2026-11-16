@@ -170,5 +170,5 @@ for i in $(seq 1 10); do
             echo " ERR : Ethernet Interfaces(eth2) are not Ready or already configured !!!"
         fi
     fi
-    sleep 2
+    sleep 0.05
 done
