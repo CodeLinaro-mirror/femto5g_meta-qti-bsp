@@ -20,6 +20,7 @@ IMAGE_INSTALL:append = "${@bb.utils.contains('VARIANT', 'debug', ' linuxptp', ''
 IMAGE_INSTALL:append = "${@bb.utils.contains('VARIANT', 'debug', ' kernel-selftest', '', d)}"
 
 IMAGE_INSTALL:append:gvm-gen4-5-virtio = " weston weston-init weston-examples libgallium alsa-utils i2c-tools spidev-test spitools"
+IMAGE_INSTALL:append:gvm-gen4-5-virtio = " pulseaudio-server pulseaudio-misc alsa-plugins-pulseaudio-conf"
 
 # --- WIC single-disk image generation ---
 # libsparse-native provides simg2img for sparse-to-raw conversion.
