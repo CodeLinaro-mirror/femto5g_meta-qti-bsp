@@ -59,12 +59,18 @@ do_cleanup_sepolicy() {
 ROOTFS_POSTPROCESS_COMMAND += "${@bb.utils.contains('DISTRO_FEATURES', 'selinux', 'do_cleanup_sepolicy;', '', d)}"
 
 #Install bash
-CORE_IMAGE_EXTRA_INSTALL += "bash"
+CORE_IMAGE_EXTRA_INSTALL += "bash procrank"
 
 #Install Audio packagegroup
 CORE_IMAGE_EXTRA_INSTALL += "packagegroup-qcom-audio"
 
 CORE_IMAGE_EXTRA_INSTALL += "packagegroup-qcom-sensors"
+
+
+# Install full XZ Utils to provide complete lzma support for compression.
+# Providing full lzma/xz decompression support beyond what BusyBox offers
+# will prefer xz binaries (lzma, unlzma, lzcat, xz, xzcat, unxz) over BusyBox.
+CORE_IMAGE_EXTRA_INSTALL += "xz"
 
 # audio/location/ssdk/mac80211/data/fastrpc support is not yet enabled for echo-min.
 CORE_IMAGE_EXTRA_INSTALL:remove = "${@bb.utils.contains('MACHINE', 'echo-min', '\
