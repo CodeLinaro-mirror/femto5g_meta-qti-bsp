@@ -3,6 +3,7 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/${PN}:"
 SRC_URI:append = " \
     file://99-virtio-ptp.rules \
     file://90-wait-device.conf \
+    file://91-virtio-rtc-cpu.conf \
 "
 
 SYSTEMD_AUTO_ENABLE:${PN} = "enable"
@@ -32,6 +33,8 @@ do_install:append() {
     install -d ${D}${systemd_unitdir}/system/chronyd.service.d
     install -m 0644 ${CHRONY_CONFIG_DIR}/90-wait-device.conf \
         ${D}${systemd_unitdir}/system/chronyd.service.d/90-wait-device.conf
+    install -m 0644 ${CHRONY_CONFIG_DIR}/91-virtio-rtc-cpu.conf \
+        ${D}${systemd_unitdir}/system/chronyd.service.d/91-virtio-rtc-cpu.conf
 }
 
 FILES:${PN} += "${systemd_unitdir}/system/chronyd.service.d"
