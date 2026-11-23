@@ -90,6 +90,9 @@ do_prebuilt_shared_workdir() {
     mkdir -p $kerneldir/include/config
     mkdir -p $kerneldir/scripts
     mkdir -p $kerneldir/include/generated
+    if [ -e "${B}/include/generated/utsrelease.h" ]; then
+        install -m 0644 ${B}/include/generated/utsrelease.h $kerneldir/include/generated/utsrelease.h
+    fi
     if [ -e "${B}/scripts/module.lds" ]; then
         install -m 0644 ${B}/scripts/module.lds ${STAGING_KERNEL_BUILDDIR}/scripts/module.lds
     fi
