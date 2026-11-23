@@ -4,7 +4,6 @@ SRC_URI:append = " \
     file://0001-lttng-module-fix-lttng-module-compile-issue.patch \
     file://0002-lttng-modules-fix-compile-issue-for-msm-kernel-6-1.patch \
     file://0001-Fix-the-error-of-incompatible-pointer-types.patch \
-    file://0004-lttng-modules-fix-hrtimer-start-for-kernel-6-9.patch \
     https://git.codelinaro.org/clo/yocto-mirrors/poky/-/raw/86705a293ce4f2106381cee339d291d50fca90ac/meta/recipes-kernel/lttng/lttng-modules/0001-fix-close_on_exec-pass-files_struct-instead-of-fdtab.patch;name=patch1 \
     https://git.codelinaro.org/clo/yocto-mirrors/poky/-/raw/86705a293ce4f2106381cee339d291d50fca90ac/meta/recipes-kernel/lttng/lttng-modules/0003-fix-net-udp-add-IP-port-data-to-the-tracepoint-udp-u.patch;name=patch2 \
     https://git.codelinaro.org/clo/yocto-mirrors/poky/-/raw/5f273feeba21661fd8038ad58c96f4030fae4d96/meta/recipes-kernel/lttng/lttng-modules/0001-Fix-kfree_skb-changed-in-6.11-rc1.patch;name=patch3 \
