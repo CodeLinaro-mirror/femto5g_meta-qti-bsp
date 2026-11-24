@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000006 Mon Sep 17 00:00:00 2001
+From: Marcin Mozejko <mmozejko@qti.qualcomm.com>
+Date: Wed, 19 Aug 2026 00:00:00 +0000
+Subject: [PATCH] soc-repo: autogvm: add virtio-gpio module
+
+Add the ACK common virtio GPIO driver to the autogvm module list. The
+source is copied from ACK common by the qcvirtio soc-modules bbappend at
+build time.
+
+Upstream-Status: Inappropriate [gvm-gen4-5-virtio OOT build only]
+Signed-off-by: Marcin Mozejko <mmozejko@qti.qualcomm.com>
+---
+ modules-lists/modules.list.msm.autogvm | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/modules-lists/modules.list.msm.autogvm b/modules-lists/modules.list.msm.autogvm
+--- a/modules-lists/modules.list.msm.autogvm
++++ b/modules-lists/modules.list.msm.autogvm
+@@ -54,4 +54,5 @@ virtio_net.ko
+ virtio_net.ko
+ net_failover.ko
+ failover.ko
+-i2c-virtio.ko
+\ No newline at end of file
++i2c-virtio.ko
++gpio-virtio.ko

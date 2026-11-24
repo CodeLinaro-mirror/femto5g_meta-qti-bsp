@@ -86,7 +86,8 @@ setup_network_agl_vm_1() {
     sysctl -w net.ipv6.ip6frag_high_thresh=50000000
     sysctl -w net.ipv4.ipfrag_time=2
     sysctl -w net.ipv6.ip6frag_time=2
-
+    echo "Turning-off Tx-checksum"
+    ethtool -K eth0 tx-checksumming off
     sysctl -p
 }
 
@@ -108,6 +109,8 @@ setup_network_agl_vm_2() {
 
     echo "Enable forwarding"
     sysctl -w net.ipv4.conf.all.forwarding=1
+    echo "Turning-off Tx-checksum"
+    ethtool -K eth0 tx-checksumming off
     sysctl -p
 }
 

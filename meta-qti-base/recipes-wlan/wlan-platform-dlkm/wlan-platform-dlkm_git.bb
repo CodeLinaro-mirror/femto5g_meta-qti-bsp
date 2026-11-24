@@ -5,18 +5,20 @@ LICENSE = "GPL-2.0-only"
 LIC_FILES_CHKSUM = "file://${COREBASE}/meta/files/common-licenses/\
 ${LICENSE};md5=801f80980d171dd6425610833a22dbe6"
 
-DEPENDS = "wlan-devicetree"
-DEPENDS:remove:quin-gvm-gen4 = "wlan-devicetree"
-DEPENDS:remove:qtiquingvm8295 = "wlan-devicetree"
+PROVIDES += "kernel-module-wlan-platform"
 
 SRC_URI = "${PATH_TO_REPO}/vendor/qcom/opensource/wlan/platform/.git;protocol=${PROTO};destsuffix=vendor/qcom/opensource/wlan/platform;;usehead=1"
 SRCREV = "${AUTOREV}"
 
 S = "${WORKDIR}/vendor/qcom/opensource/wlan/platform"
-EXT_MODULE = "vendor/qcom/opensource/wlan/platform"
 
 TECHPACK_MODULE_OUT = "${WORKDIR}/wlan-platform-dlkm"
-TECHPACK_MODULES = "${@bb.utils.contains("PREFERRED_VERSION_linux-msm", "6.12", "cnss2.ko cnss_utils.ko wlan_firmware_service.ko cnss_plat_ipc_qmi_svc.ko cnss_nl.ko cnss_prealloc.ko", "cnss2/cnss2.ko cnss_utils/cnss_utils.ko cnss_utils/wlan_firmware_service.ko cnss_utils/cnss_plat_ipc_qmi_svc.ko cnss_genl/cnss_nl.ko ", d)}"
+TECHPACK_MODULES = "cnss2/cnss2.ko"
+TECHPACK_MODULES:append = " cnss_utils/cnss_utils.ko"
+TECHPACK_MODULES:append = " cnss_utils/wlan_firmware_service.ko"
+TECHPACK_MODULES:append = " cnss_utils/cnss_plat_ipc_qmi_svc.ko"
+TECHPACK_MODULES:append = " cnss_genl/cnss_nl.ko"
+TECHPACK_MODULES:append = " cnss_genl/cnss_prealloc.ko"
 
 inherit qti-techpack
 
@@ -55,7 +57,7 @@ EXTRA_OEMAKE:append = " ${WLAN_PLATFORM_CFG}"
 TECHPACK_MAKE_ARGS = "${EXTRA_OEMAKE} QTI_TECHPACK=true"
 
 do_install:append(){
-    dlkmdir=${D}${includedir}/wlan-platform
+    dlkmdir=${D}${includedir}/kernel-module-wlan-platform
     install -d ${dlkmdir}
     install -d ${dlkmdir}/inc
     install -m 0644 ${S}/Module.symvers ${dlkmdir}/
@@ -70,4 +72,4 @@ RPROVIDES:${PN} += "kernel-module-cnss2-${KERNEL_VERSION}"
 RPROVIDES:${PN} += "kernel-module-cnss-prealloc-${KERNEL_VERSION}"
 
 FILES:${PN} += "${nonarch_base_libdir}/modules/${KERNEL_VERSION}/*"
-FILES:${PN} += "${includedir}/wlan-platform/*"
+FILES:${PN} += "${includedir}/kernel-module-wlan-platform/*"

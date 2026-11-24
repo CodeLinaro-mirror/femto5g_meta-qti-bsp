@@ -140,6 +140,7 @@ perf_net_config()
     sysctl -w net.ipv6.ip6frag_high_thresh=50000000
     sysctl -w net.ipv4.ipfrag_time=2
     sysctl -w net.ipv6.ip6frag_time=2
+    ethtool -K eth0 tx-checksumming off
 }
 
 

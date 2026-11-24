@@ -1,0 +1,54 @@
+From a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2 Mon Sep 17 00:00:00 2001
+From: Yufeng Wu <yufe@qti.qualcomm.com>
+Date: Mon, 09 Nov 2026 00:00:00 +0800
+Subject: [PATCH] lttng-modules: fix hrtimer_start tracepoint for kernel >= 6.9
+
+Linux 6.9 added a third parameter 'bool was_armed' to the hrtimer_start
+tracepoint (include/trace/events/timer.h). Without a matching compat
+definition in lttng-modules, the compiler reports "conflicting types for
+'trace_hrtimer_start'" when building against kernel 6.9+.
+
+Add a new version guard for LTTNG_KERNEL_VERSION(6,9,0) that includes
+the was_armed field, and demote the existing >= 4.16 branch to #elif.
+
+Upstream-Status: Inappropriate [platform specific]
+
+Change-Id: I1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0
+Signed-off-by: Yufeng Wu <yufe@qti.qualcomm.com>
+---
+ include/instrumentation/events/timer.h | 22 ++++++++++++++++++++++
+ 1 file changed, 21 insertions(+), 1 deletion(-)
+
+diff --git a/include/instrumentation/events/timer.h b/include/instrumentation/events/timer.h
+index 1234567..abcdefg 100644
+--- a/include/instrumentation/events/timer.h
++++ b/include/instrumentation/events/timer.h
+@@ -207,7 +207,27 @@
+  * hrtimer_start - called when the hrtimer is started
+  * @timer: pointer to struct hrtimer
+  */
+-#if (LTTNG_LINUX_VERSION_CODE >= LTTNG_KERNEL_VERSION(4,16,0) || \
++#if (LTTNG_LINUX_VERSION_CODE >= LTTNG_KERNEL_VERSION(6,9,0))
++LTTNG_TRACEPOINT_EVENT_MAP(hrtimer_start,
++
++	timer_hrtimer_start,
++
++	TP_PROTO(struct hrtimer *hrtimer, enum hrtimer_mode mode, bool was_armed),
++
++	TP_ARGS(hrtimer, mode, was_armed),
++
++	TP_FIELDS(
++		ctf_integer_hex(void *, hrtimer, hrtimer)
++		ctf_integer_hex(void *, function, hrtimer->function)
++		ctf_integer(s64, expires,
++			lttng_ktime_get_tv64(hrtimer_get_expires(hrtimer)))
++		ctf_integer(s64, softexpires,
++			lttng_ktime_get_tv64(hrtimer_get_softexpires(hrtimer)))
++		ctf_integer(enum hrtimer_mode, mode, mode)
++		ctf_integer(bool, was_armed, was_armed)
++	)
++)
++#elif (LTTNG_LINUX_VERSION_CODE >= LTTNG_KERNEL_VERSION(4,16,0) || \
+ 	LTTNG_RT_KERNEL_RANGE(4,14,0,0, 4,15,0,0))
+ LTTNG_TRACEPOINT_EVENT_MAP(hrtimer_start,
+

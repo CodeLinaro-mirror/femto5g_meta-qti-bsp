@@ -65,7 +65,7 @@ populate_persist_usr() {
 
     USR_IMAGE_ROOTFS="${TMPDIR}/rootfs/${USR_IMAGE_BASENAME}"
 
-    if [ -d ${IMAGE_ROOTFS}/home ] && ["$(ls -A ${IMAGE_ROOTFS}/home) 2>/dev/null"]; then
+    if [ -d ${IMAGE_ROOTFS}/home ] && [ -n "$(ls -A ${IMAGE_ROOTFS}/home 2>/dev/null)" ]; then
         cp -rpP ${IMAGE_ROOTFS}/home/* ${USR_IMAGE_ROOTFS}
         /bin/sync
     fi

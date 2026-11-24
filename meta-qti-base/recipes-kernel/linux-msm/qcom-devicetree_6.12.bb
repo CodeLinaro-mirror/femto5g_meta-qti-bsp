@@ -5,7 +5,7 @@ HOMEPAGE = "https://git.codelinaro.org"
 LICENSE = "GPLv2.0-with-linux-syscall-note"
 LIC_FILES_CHKSUM = "file://${STAGING_KERNEL_DIR}/COPYING;md5=6bc538ed5bd9a7fc9398086aedcd7e46"
 
-COMPATIBLE_MACHINE = "gvm-gen4-5|gvm-gen5"
+COMPATIBLE_MACHINE = "gvm-gen4-5|gvm-gen5|quin-gvm-gen4-5"
 
 inherit qti-techpack
 

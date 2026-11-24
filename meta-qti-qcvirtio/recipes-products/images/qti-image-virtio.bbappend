@@ -1,17 +1,26 @@
-IMAGE_INSTALL += "libdrm-tests"
+IMAGE_INSTALL += "libdrm-tests libgpiod-tools"
 
 IMAGE_INSTALL += "\
     ${@bb.utils.contains('PREFERRED_VERSION_linux-msm', '6.12', 'virtio-camera', '', d)} \
+    ${@bb.utils.contains('PREFERRED_VERSION_linux-msm', '6.12', 'virtio-rtc', '', d)} \
+    ${@bb.utils.contains('PREFERRED_VERSION_linux-msm', '6.12', 'virtio-spi', '', d)} \
+    ${@bb.utils.contains('PREFERRED_VERSION_linux-msm', '6.12', 'virtio-video', '', d)} \
+    ${@bb.utils.contains('PREFERRED_VERSION_linux-msm', '6.12', 'virtio-wdt', '', d)} \
     "
 
 IMAGE_INSTALL:append = " \
     ${@bb.utils.contains('DISTRO_FEATURES', 'opengl', \
         'mesa-megadriver libgallium libegl-mesa libgles2-mesa libgbm', '', d)} \
+    ${@bb.utils.contains('PREFERRED_VERSION_linux-msm', '6.12', 'virtio-usb', '', d)} \
 "
 
-IMAGE_INSTALL += "gstreamer1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad"
+IMAGE_INSTALL += "gstreamer1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad chrony chronyc"
 
-IMAGE_INSTALL:append:gvm-gen4-5-virtio = " weston weston-init weston-examples libgallium"
+IMAGE_INSTALL:append = "${@bb.utils.contains('VARIANT', 'debug', ' linuxptp', '', d)}"
+IMAGE_INSTALL:append = "${@bb.utils.contains('VARIANT', 'debug', ' kernel-selftest', '', d)}"
+
+IMAGE_INSTALL:append:gvm-gen4-5-virtio = " weston weston-init weston-examples libgallium alsa-utils i2c-tools spidev-test spitools"
+IMAGE_INSTALL:append:gvm-gen4-5-virtio = " pulseaudio-server pulseaudio-misc alsa-plugins-pulseaudio-conf"
 
 # --- WIC single-disk image generation ---
 # libsparse-native provides simg2img for sparse-to-raw conversion.

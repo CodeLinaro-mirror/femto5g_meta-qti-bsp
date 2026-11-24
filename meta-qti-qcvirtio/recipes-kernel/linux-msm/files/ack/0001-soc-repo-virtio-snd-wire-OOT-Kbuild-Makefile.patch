@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000002 Mon Sep 17 00:00:00 2001
+From: Anton Yakovlev <yakovlev@qti.qualcomm.com>
+Date: Wed, 7 Oct 2026 12:00:00 +0000
+Subject: [PATCH] soc-repo: virtio-snd: wire OOT Kbuild Makefile entry
+
+Add sound/virtio/ to sound/Makefile traversal so the OOT Kbuild
+path descends into the virtio-snd source tree (sources, Makefile and
+Kconfig are copied from ACK common/ by copy_common_sources at build
+time).
+
+Upstream-Status: Inappropriate [gvm-gen4-5-virtio OOT build only]
+Signed-off-by: Anton Yakovlev <yakovlev@qti.qualcomm.com>
+---
+ sound/Makefile | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/sound/Makefile b/sound/Makefile
+index bee669c39a79..9d1260ad88b4 100644
+--- a/sound/Makefile
++++ b/sound/Makefile
+@@ -4,4 +4,5 @@
+ # Subdirectories
+ obj-y += soc/codecs/
+ obj-y += usb/
++obj-y += virtio/
+ 
+-- 
+2.43.0

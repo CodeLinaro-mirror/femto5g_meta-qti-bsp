@@ -27,6 +27,7 @@ index 000000000000..f91c722d422c
 +obj-y += mm/
 +obj-y += net/qmsgq/
 +obj-y += net/qrtr/
++obj-y += net/wireless/
 +obj-y += sound/
 diff --git a/drivers/ufs/host/Makefile b/drivers/ufs/host/Makefile
 index 736526390091..a35a6b43b655 100644

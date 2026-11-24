@@ -1,0 +1,2 @@
+# virtio-i2c: Virtio I2C adapter driver
+CONFIG_I2C_VIRTIO=m
