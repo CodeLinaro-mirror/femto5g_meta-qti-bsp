@@ -20,6 +20,7 @@ S         =  "${WORKDIR}/edk2"
 INSANE_SKIP:${PN} = "arch"
 
 VBLE = "${@bb.utils.contains('DISTRO_FEATURES', 'qti-vble','1', '0', d)}"
+VBLE_MILESTONE = "${@bb.utils.contains('DISTRO_FEATURES', 'qti-vble-milestone', '1', '0', d)}"
 
 AVB = "${@bb.utils.contains('MACHINE_FEATURES', 'qti-avb','1', '0', d)}"
 
@@ -49,6 +50,7 @@ EXTRA_OEMAKE = " \
     'ENABLE_DM_MOD_FOR_KERNEL5_4=${DM_MOD_FOR_KERNEL5_4}'\
     'VERIFIED_BOOT_ENABLED=${AVB}' \
     'VERIFIED_BOOT_LE=${VBLE}' \
+    'SEND_MILESTONE_CALL_LE=${VBLE_MILESTONE}' \
     'VERITY_LE=${VERITY_ENABLED}' \
     'VERITY_USE_DM_MOD_CREATE=${VERITY_USE_DM_MOD_CREATE}' \
     'EDK_TOOLS_PATH=${S}/BaseTools' \

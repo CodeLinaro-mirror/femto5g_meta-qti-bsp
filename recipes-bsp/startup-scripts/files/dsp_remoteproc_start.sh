@@ -119,9 +119,15 @@ start_subsys() {
 # everything below depends on it.
 wait_for_dir "$RPROC_CLASS" || exit "$FAILURE"
 
-failed_count=0
+pids=""
 for subsys in $SUBSYS_LIST; do
-    start_subsys "$subsys" || failed_count=$((failed_count + 1))
+    start_subsys "$subsys" &
+    pids="$pids $!"
+done
+
+failed_count=0
+for pid in $pids; do
+    wait "$pid" || failed_count=$((failed_count + 1))
 done
 
 # Report failures to systemd. Without this the script would exit with the status

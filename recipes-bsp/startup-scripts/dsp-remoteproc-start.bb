@@ -8,9 +8,14 @@ SRC_URI += "file://dsp_remoteproc_start.sh"
 
 inherit systemd
 
+DSP_SUBSYS_LIST ?= "adsp cdsp"
+DSP_SUBSYS_LIST:alor = "adsp cdsp soccp"
+DSP_SUBSYS_LIST:pebble = "adsp cdsp soccp"
+
 do_install() {
     install -m 0644 -D ${WORKDIR}/dsp_remoteproc.service   ${D}${systemd_unitdir}/system/dsp_remoteproc.service
     install -m 0755 -D ${WORKDIR}/dsp_remoteproc_start.sh  ${D}${libexecdir}/dsp_remoteproc_start.sh
+    sed -i 's|^SUBSYS_LIST=.*|SUBSYS_LIST="${DSP_SUBSYS_LIST}"|' ${D}${libexecdir}/dsp_remoteproc_start.sh
 }
 
 PACKAGE_ARCH = "${MACHINE_ARCH}"

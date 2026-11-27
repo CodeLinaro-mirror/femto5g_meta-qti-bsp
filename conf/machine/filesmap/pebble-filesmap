@@ -27,7 +27,7 @@ imagefv.elf             /dev/block/bootdevice/by-name/imagefv
 shrm.elf                /dev/block/bootdevice/by-name/shrm
 cpucp.elf               /dev/block/bootdevice/by-name/cpucp
 featenabler.mbn         /dev/block/bootdevice/by-name/featenabler
-XblRamdump.elf          /dev/block/bootdevice/by-name/xbl_ramdump
+xbl_ramdump.elf         /dev/block/bootdevice/by-name/xbl_ramdump
 cpucp_dtbs.elf          /dev/block/bootdevice/by-name/cpucp_dtb
 spu_service.mbn         /dev/block/bootdevice/by-name/spuservice
 storsec.mbn             /dev/block/bootdevice/by-name/storsec
@@ -49,3 +49,13 @@ tme_config.elf          /dev/block/bootdevice/by-name/tme_config
 xbl_ac_config.mbn       /dev/block/bootdevice/by-name/xbl_ac_config
 signed_firmware_soc_view.elf   /dev/block/bootdevice/by-name/tme_fw
 Core_NON-HLOS.bin       /dev/block/bootdevice/by-name/core_nhlos
+bl31.mbn                /dev/block/bootdevice/by-name/bl31
+dcb.bin                 /dev/block/bootdevice/by-name/dcb
+dcd_oem.mbn             /dev/block/bootdevice/by-name/dcd_oem
+devcfg_hyp.mbn          /dev/block/bootdevice/by-name/hyp_config
+psi.bin                 /dev/block/bootdevice/by-name/pmic_psi
+qecp.mbn                /dev/block/bootdevice/by-name/qecp
+tz_oem_config.mbn       /dev/block/bootdevice/by-name/tz_oem_config
+uefi_dtbs.elf           /dev/block/bootdevice/by-name/uefi_dtb
+vp_fw.elf               /dev/block/bootdevice/by-name/vplan
+vp_fw_mini.elf          /dev/block/bootdevice/by-name/vplan_mini
