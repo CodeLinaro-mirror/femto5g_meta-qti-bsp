@@ -128,7 +128,9 @@ do_recovery_ext4() {
     export BOOT_SIZE="$(expr $BOOT_SIZE \* 1024)"
     export SYSTEM_SIZE="$(expr $SYSTEM_SIZE \* 1024)"
     export USERDATA_SIZE="$(expr $USERDATA_SIZE \* 1024)"
-    export VDLKM_SIZE="$(expr $VDLKM_SIZE \* 1024)"
+    if [ -n "$VDLKM_SIZE" ]; then
+        export VDLKM_SIZE="$(expr $VDLKM_SIZE \* 1024)"
+    fi
     export DTBO_SIZE="$(expr $DTBO_SIZE \* 1024)"
     export VBOOT_SIZE="$(expr $VBOOT_SIZE \* 1024)"
 
@@ -145,7 +147,9 @@ do_recovery_ext4() {
     echo "system_size=0x$(echo "obase=16; $SYSTEM_SIZE" | bc)" >> ${OTA_TARGET_IMAGE_ROOTFS_EXT4}/META/misc_info.txt
 
     #vendor_dlkm_size : Size of vendor_dlkm partition from partition.xml
-    echo "vdlkm_size=0x$(echo "obase=16; $VDLKM_SIZE" | bc)" >> ${OTA_TARGET_IMAGE_ROOTFS_EXT4}/META/misc_info.txt
+    if [ -n "$VDLKM_SIZE" ]; then
+        echo "vdlkm_size=0x$(echo "obase=16; $VDLKM_SIZE" | bc)" >> ${OTA_TARGET_IMAGE_ROOTFS_EXT4}/META/misc_info.txt
+    fi
 
     #userdate_size : Size of data partition from partition.xml
     echo "userdate_size=0x$(echo "obase=16; $USERDATA_SIZE" | bc)" >> ${OTA_TARGET_IMAGE_ROOTFS_EXT4}/META/misc_info.txt

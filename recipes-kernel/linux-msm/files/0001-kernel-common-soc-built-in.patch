@@ -1119,10 +1119,10 @@ index ceae46c5341d..b41786f0348f 100644
  obj-$(CONFIG_AM335X_CONTROL_USB)	+= phy-am335x-control.o
  obj-$(CONFIG_AM335X_PHY_USB)		+= phy-am335x.o
 diff --git a/kernel/Makefile b/kernel/Makefile
-index 9fe722305c9b..0247c5f2cb4b 100644
+index 2cf7909a74e5..0247c5f2cb4b 100644
 --- a/kernel/Makefile
 +++ b/kernel/Makefile
-@@ -132,7 +132,9 @@ obj-$(CONFIG_USER_RETURN_NOTIFIER) += user-return-notifier.o
+@@ -133,7 +133,9 @@ obj-$(CONFIG_USER_RETURN_NOTIFIER) += user-return-notifier.o
  obj-$(CONFIG_PADATA) += padata.o
  obj-$(CONFIG_JUMP_LABEL) += jump_label.o
  obj-$(CONFIG_CONTEXT_TRACKING) += context_tracking.o
@@ -1174,12 +1174,12 @@ index 1ab2c4be3b66..26be848026c0 100644
  obj-$(CONFIG_CPU_RMAP) += cpu_rmap.o
  
 diff --git a/mm/Makefile b/mm/Makefile
-index a6eeea2f4445..9b204bb1269a 100644
+index f4e428e0b361..2573671ea74d 100644
 --- a/mm/Makefile
 +++ b/mm/Makefile
-@@ -117,7 +117,9 @@ obj-$(CONFIG_DEBUG_VM_PGTABLE) += debug_vm_pgtable.o
- obj-$(CONFIG_PAGE_OWNER) += page_owner.o
+@@ -119,7 +119,9 @@ obj-$(CONFIG_PAGE_OWNER) += page_owner.o
  obj-$(CONFIG_CLEANCACHE) += cleancache.o
+ obj-$(CONFIG_PAGE_PINNER) += page_pinner.o
  obj-$(CONFIG_MEMORY_ISOLATION) += page_isolation.o
 +ifndef KBUILD_EXT_PREFIX
  obj-$(CONFIG_ZSMALLOC)	+= zsmalloc.o
@@ -1188,7 +1188,7 @@ index a6eeea2f4445..9b204bb1269a 100644
  obj-$(CONFIG_CMA)	+= cma.o
  obj-$(CONFIG_GCMA)	+= gcma.o
 diff --git a/net/mac80211/Makefile b/net/mac80211/Makefile
-index a33884967f21..549cae4a9b8d 100644
+index 228390901dba..fb7ae5aea9f9 100644
 --- a/net/mac80211/Makefile
 +++ b/net/mac80211/Makefile
 @@ -1,7 +1,10 @@
@@ -1205,7 +1205,7 @@ index a33884967f21..549cae4a9b8d 100644
 @@ -37,6 +40,7 @@ mac80211-y := \
  	ocb.o \
  	airtime.o \
- 	eht.o
+ 	eht.o nan.o
 +endif
  
  mac80211-$(CONFIG_MAC80211_LEDS) += led.o
