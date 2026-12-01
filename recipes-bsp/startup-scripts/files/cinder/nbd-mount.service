@@ -4,10 +4,8 @@
 [Unit]
 Description=NBD Partition Mount Manager
 After=systemd-modules-load.service
-After=dev-tmpfs.mount
-After=network.target
-
-
+Before=local-fs.target
+Before=data.mount persist.mount cache.mount systemrw.mount firmware.mount
 DefaultDependencies=no
 
 [Service]

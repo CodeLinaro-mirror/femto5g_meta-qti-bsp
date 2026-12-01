@@ -6,7 +6,7 @@ Before=local-fs.target
 DefaultDependencies=no
 # ONLY run this unit if the eMMC partlabel exists
 # If it's an NBD boot, this file doesn't exist, so systemd SKIPS this unit.
-ConditionKernelCommandLine=!androidboot.fstab_suffix=network_boot
+ConditionKernelCommandLine=|androidboot.fstab_suffix=emmc
 
 
 [Mount]

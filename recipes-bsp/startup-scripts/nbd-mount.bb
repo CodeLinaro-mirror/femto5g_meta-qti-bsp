@@ -26,4 +26,11 @@ do_install:append() {
     install -m 0644 \
         ${WORKDIR}/${BASEMACHINE}/nbd-mount.service \
         ${D}${systemd_system_unitdir}/nbd-mount.service
+
+   #For modem config files in DU nbd6p1 needs a mount point in etc (ro filesystem)
+   install -d ${D}/etc/csm/x100
+   install -d ${D}/data
+   #creating a dummy files so that during package folder is not dorpped
+   touch ${D}/etc/csm/x100/.keep
+   touch ${D}/data/.keep
 }

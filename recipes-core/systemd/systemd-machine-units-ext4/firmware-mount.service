@@ -32,25 +32,38 @@
 [Unit]
 Description=Mount modem partition to /firmware mount point
 ConditionDirectoryNotEmpty=!/firmware
-# ONLY run this unit if the eMMC partlabel exists. 
-# If it's an NBD boot, this file doesn't exist, so systemd SKIPS this unit.
-ConditionKernelCommandLine=!androidboot.fstab_suffix=network_boot
+ConditionKernelCommandLine=|androidboot.fstab_suffix=emmc
 
-
-# Env vars are not reflecting in [Unit] Section for selective wait
-# Hence wait for both _a & _b dev nodes before attepting to mount
-BindsTo=dev-disk-by\x2dpartlabel-modem_a.device dev-disk-by\x2dpartlabel-modem_b.device
-After=dev-disk-by\x2dpartlabel-modem_a.device dev-disk-by\x2dpartlabel-modem_b.device
 Before=local-fs.target
 DefaultDependencies=no
-
 IgnoreOnIsolate=true
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 PassEnvironment="SLOT_SUFFIX"
-ExecStart=/bin/mount -o noexec,nodev,ro,context=system_u:object_r:firmware_t:s0 -t vfat /dev/disk/by-partlabel/modem${SLOT_SUFFIX} /firmware
+
+# Wait up to 30 seconds for the selected eMMC modem partition.
+# This is reached only for eMMC boot.
+ExecStartPre=/bin/sh -c '\
+    echo "Waiting for /dev/disk/by-partlabel/modem${SLOT_SUFFIX}"; \
+    i=0; \
+    while [ ! -e "/dev/disk/by-partlabel/modem${SLOT_SUFFIX}" ]; do \
+        i=$((i + 1)); \
+        if [ "$i" -ge 30 ]; then \
+            echo "ERROR: modem${SLOT_SUFFIX} device not found"; \
+            exit 1; \
+        fi; \
+        sleep 1; \
+    done; \
+    echo "Found /dev/disk/by-partlabel/modem${SLOT_SUFFIX}"'
+
+ExecStart=/bin/mount \
+    -o noexec,nodev,ro,context=system_u:object_r:firmware_t:s0 \
+    -t vfat \
+    /dev/disk/by-partlabel/modem${SLOT_SUFFIX} \
+    /firmware
+
 Nice=-20
 
 [Install]

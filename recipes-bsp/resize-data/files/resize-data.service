@@ -9,6 +9,7 @@ Before=data.mount
 After=dev-disk-by\x2dpartlabel-userdata.device
 BindsTo=dev-disk-by\x2dpartlabel-userdata.device
 DefaultDependencies=no
+ConditionKernelCommandLine=|androidboot.fstab_suffix=emmc
 
 [Service]
 Type=oneshot

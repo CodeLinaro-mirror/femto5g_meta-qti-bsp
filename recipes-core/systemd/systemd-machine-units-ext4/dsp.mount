@@ -32,7 +32,7 @@
 [Unit]
 Before=local-fs.target
 ConditionDirectoryNotEmpty=!/dsp
-ConditionKernelCommandLine=!androidboot.fstab_suffix=network_boot
+ConditionKernelCommandLine=|androidboot.fstab_suffix=emmc
 
 [Mount]
 What=/dev/disk/by-partlabel/dsp

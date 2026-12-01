@@ -729,10 +729,6 @@ do_nbdtab()
     if [ $config_portno != "0" ]; then
         # mount hostmgr config readonly
         mnt_hostmgr_dir="/mnt/system/etc/csm/x100"
-        mkdir -p $mnt_hostmgr_dir
-    st=$?
-        echo "mkdir status: $st"
-        if [ $st -eq 0 ]; then
         while [ ! -d "$mnt_hostmgr_dir" ] || [ ! -b "/dev/nbd6p1" ]; do
             echo "sleeping until dir and /dev/nbd6p1 available. "
             if [ $nst -ne 0 ]; then
@@ -747,7 +743,6 @@ do_nbdtab()
             sleep 2
             timeout=$((timeout - 2))
         done
-        fi
         mount /dev/nbd6p1 $mnt_hostmgr_dir
         st=$?
         echo "nbd6 mount status $st"
@@ -762,7 +757,6 @@ do_nbdtab()
         echo "Set debug transport to $4"
         # mount userdata.img
         mnt_data_dir="/mnt/system/data"
-        mkdir -p $mnt_data_dir
         mount -o rw /dev/nbd3 $mnt_data_dir
         echo $4 > $mnt_data_dir/debug_transport.conf
         umount $mnt_data_dir

@@ -26,24 +26,19 @@ MOUNT_LIST="
   /dev/nbd7|/manifest_a|vfat|rw,noexec,nodev,context=system_u:object_r:manifest_t:s0
 "
 
-# Check if kernel cmdline has network_boot
-if grep -q "network_boot" /proc/cmdline; then
-    echo "Detection: /dev/nbd0 found in mount list. Proceeding with NBD mounts..."
+is_nbd_boot() {
+    # Fallbacks: explicit suffix on the kernel cmdline or in bootconfig.
+    grep -qw "androidboot.fstab_suffix=emmc" /proc/cmdline 2>/dev/null && return 1  #emmc case 
+    grep -q "androidboot.fstab_suffix=network_boot" /proc/cmdline 2>/dev/null && return 0 # RU case
+    return 0  #default or DU  case
+}
+
+if is_nbd_boot; then
+    echo "--- NBD Mount Manager: flashless/NBD boot detected. Processing NBD mounts... ---"
 else
-    echo "Detection: nbd0 not found in mounts. Assuming eMMC boot. Skipping NBD mounts."
-    #Expected to skip this mount scripts for eMMC mount
+    echo "No NBD backing detected. Assuming eMMC boot. Skipping NBD mounts."
     exit 0
 fi
-
-echo "--- NBD Mount Manager Starting ---"
-
-        # Check and run Only if this is a Network Boot
-        if ! grep -q "network_boot" /proc/cmdline; then
-                echo "Boot mode is NOT network_boot. Skipping NBD mounts."
-                exit 0
-        fi
-
-echo "Network boot detected. Processing NBD mounts..."
 
 # 2. Execute Mounts
 for entry in $MOUNT_LIST; do

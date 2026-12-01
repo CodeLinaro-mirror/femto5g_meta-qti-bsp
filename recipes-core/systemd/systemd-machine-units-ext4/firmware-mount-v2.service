@@ -4,35 +4,65 @@
 [Unit]
 Description=Mount modem partition to /firmware mount point
 ConditionDirectoryNotEmpty=!/firmware
+ConditionKernelCommandLine=androidboot.fstab_suffix=emmc
 
-BindsTo=dev-disk-by\x2dpartlabel-modem_b.device
-After=dev-disk-by\x2dpartlabel-modem.device dev-disk-by\x2dpartlabel-modem_a.device dev-disk-by\x2dpartlabel-modem_b.device
 Before=local-fs.target
 DefaultDependencies=no
-
 IgnoreOnIsolate=true
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 PassEnvironment="SLOT_SUFFIX"
-#modemDirCheck
-ExecStartPre=/bin/sh -c " \
-                cd /dev/disk/by-partlabel/; \
-                if [[ -e modem || -e modem_a ]]; then \
-                    return 0; \
-                else \
-                    return 1; \
-                fi \
-            "
-#modemDirCheckend
-ExecStartPre=/bin/sh -c " \
-                cd /dev/disk/by-partlabel/; \
-                if [[ -e modem  && ! -e modem_a ]]; \
-                    then ln -s modem modem_a; \
-                fi \
-            "
-ExecStart=/bin/mount -o noexec,nodev,ro,context=system_u:object_r:firmware_t:s0 -t vfat /dev/disk/by-partlabel/modem${SLOT_SUFFIX} /firmware
+
+#
+# Wait for modem/modem_a only in eMMC boot.
+# Do not create a systemd .device dependency.
+#
+ExecStartPre=/bin/sh -c '\
+    i=0; \
+    while [ ! -e /dev/disk/by-partlabel/modem ] && \
+          [ ! -e /dev/disk/by-partlabel/modem_a ]; do \
+        i=$((i + 1)); \
+        if [ "$i" -ge 30 ]; then \
+            echo "ERROR: modem or modem_a not found"; \
+            exit 1; \
+        fi; \
+        sleep 1; \
+    done'
+
+#
+# Preserve existing legacy behavior:
+# if "modem" exists but "modem_a" does not, create modem_a -> modem.
+#
+ExecStartPre=/bin/sh -c '\
+    cd /dev/disk/by-partlabel || exit 1; \
+    if [ -e modem ] && [ ! -e modem_a ]; then \
+        ln -s modem modem_a; \
+    fi'
+
+#
+# Make sure the actual slot selected by SLOT_SUFFIX exists.
+#
+ExecStartPre=/bin/sh -c '\
+    dev="/dev/disk/by-partlabel/modem${SLOT_SUFFIX}"; \
+    i=0; \
+    while [ ! -e "$dev" ]; do \
+        i=$((i + 1)); \
+        if [ "$i" -ge 30 ]; then \
+            echo "ERROR: $dev not found"; \
+            exit 1; \
+        fi; \
+        sleep 1; \
+    done; \
+    echo "Using $dev"'
+
+ExecStart=/bin/mount \
+    -o noexec,nodev,ro,context=system_u:object_r:firmware_t:s0 \
+    -t vfat \
+    /dev/disk/by-partlabel/modem${SLOT_SUFFIX} \
+    /firmware
+
 Nice=-20
 
 [Install]

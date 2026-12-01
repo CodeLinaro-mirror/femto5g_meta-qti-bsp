@@ -1,41 +1,26 @@
 # Copyright (c) 2024 Qualcomm Innovation Center, Inc. All rights reserved.
 # SPDX-License-Identifier: BSD-3-Clause-Clear
 
-[Unit]
-BindsTo=dev-disk-by\x2dpartlabel-manifest_b.device
-After=dev-disk-by\x2dpartlabel-manifest.device dev-disk-by\x2dpartlabel-manifest_a.device dev-disk-by\x2dpartlabel-manifest_b.device
+Description=Manifest mount service
 Before=local-fs.target
 DefaultDependencies=no
+ConditionKernelCommandLine=|androidboot.fstab_suffix=emmc
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-#manifestDirCheck
-ExecStartPre=/bin/sh -c " \
-                cd /dev/disk/by-partlabel/; \
-                if [[ -e manifest || -e manifest_a ]]; then \
-                    return 0; \
-                else \
-                    return 1; \
-                fi \
-            "
-#manifestDirCheckend
-ExecStartPre=/bin/sh -c " \
-                cd /dev/disk/by-partlabel/; \
-                if [[ -e manifest  && ! -e manifest_a ]]; \
-                    then ln -s manifest manifest_a; \
-                fi \
-            "
-ExecStart=/bin/sh -c " \
-                /bin/mount -o noexec,nodev,rw,context=system_u:object_r:manifest_t:s0 -t vfat /dev/disk/by-partlabel/manifest_a /manifest_a; \
-                status_a=$?; \
-                /bin/mount -o noexec,nodev,rw,context=system_u:object_r:manifest_t:s0 -t vfat /dev/disk/by-partlabel/manifest_b /manifest_b; \
-                status_b=$?; \
-                st=$((status_a | status_b)); \
-                exit $st; \
-             "
-Nice=-20
+
+ExecStart=/bin/sh -c '\
+  echo "Waiting for eMMC manifest devices"; \
+  for i in $(seq 1 30); do \
+      [ -e /dev/disk/by-partlabel/manifest_a ] && \
+      [ -e /dev/disk/by-partlabel/manifest_b ] && break; \
+      sleep 1; \
+  done; \
+  [ -e /dev/disk/by-partlabel/manifest_a ] || exit 1; \
+  [ -e /dev/disk/by-partlabel/manifest_b ] || exit 1; \
+  /bin/mount -o noexec,nodev,rw,context=system_u:object_r:manifest_t:s0 -t vfat /dev/disk/by-partlabel/manifest_a /manifest_a || exit 1; \
+  /bin/mount -o noexec,nodev,rw,context=system_u:object_r:manifest_t:s0 -t vfat /dev/disk/by-partlabel/manifest_b /manifest_b'
 
 [Install]
 WantedBy=local-fs.target
-
