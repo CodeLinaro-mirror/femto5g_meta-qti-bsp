@@ -13,13 +13,39 @@ fi
 gpu_mask=0x00000002
 is_no_gpu=$(( gpu_mask&soc_subset_parts ))
 
+# Skip duplicate bind mounts when the service runs the same script again.
+# mountinfo fields 4 and 5 are the bind source root and target mount point.
+is_expected_bind_mount() {
+    src="$1"
+    dst="$2"
+
+    while IFS=" " read -r mount_id parent_id major_minor root mount_point rest; do
+        if [ "$root" = "$src" ] && [ "$mount_point" = "$dst" ]; then
+            return 0
+        fi
+    done < /proc/self/mountinfo
+
+    return 1
+}
+
+bind_mount_once() {
+    src="$1"
+    dst="$2"
+
+    if is_expected_bind_mount "$src" "$dst"; then
+        return 0
+    fi
+
+    mount --bind "$src" "$dst"
+}
+
 if [ $is_no_gpu -eq 2 ]; then
-    mount --bind /usr/lib/aarch64-linux-gnu/libEGL.so.1.0.0       /usr/lib/libEGL_adreno.so
-    mount --bind /usr/lib/aarch64-linux-gnu/libGLESv1_CM.so.1.1.0 /usr/lib/libGLESv1_CM_adreno.so
-    mount --bind /usr/lib/aarch64-linux-gnu/libGLESv2.so.2.0.0    /usr/lib/libGLESv2_adreno.so
-    mount --bind /usr/share/vulkan/icd.d/lvp_icd.aarch64.json     /usr/local/share/vulkan/icd.d/adrenovk.json
+    bind_mount_once /usr/lib/aarch64-linux-gnu/libEGL.so.1.0.0       /usr/lib/libEGL_adreno.so
+    bind_mount_once /usr/lib/aarch64-linux-gnu/libGLESv1_CM.so.1.1.0 /usr/lib/libGLESv1_CM_adreno.so
+    bind_mount_once /usr/lib/aarch64-linux-gnu/libGLESv2.so.2.0.0    /usr/lib/libGLESv2_adreno.so
+    bind_mount_once /usr/share/vulkan/icd.d/lvp_icd.aarch64.json     /usr/local/share/vulkan/icd.d/adrenovk.json
 else
-    mount --bind /usr/local/share/vulkan/icd.d/adrenovk.json      /usr/share/vulkan/icd.d/lvp_icd.aarch64.json
+    bind_mount_once /usr/local/share/vulkan/icd.d/adrenovk.json      /usr/share/vulkan/icd.d/lvp_icd.aarch64.json
 fi
 
 exit 0

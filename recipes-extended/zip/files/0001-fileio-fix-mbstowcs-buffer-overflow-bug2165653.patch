@@ -1,0 +1,34 @@
+From 523ccd2940beb86a64c90713887068e450ae47c3 Mon Sep 17 00:00:00 2001
+From: chuhxie <chuhxie@qti.qualcomm.com>
+Date: Tue, 8 Sep 2026 17:10:31 +0800
+Subject: [PATCH] qti-bsp:fix zip oss buffer overflow issues
+
+The patch fixes upstream Bug 2165653 in Info-ZIP and is not
+Ubuntu-specific. Consider renaming the patch to reflect the
+actual issue and evaluate whether it should be applied
+unconditionally rather than gating on Ubuntu 24.04.
+
+Change-Id: Ib083a33c91e9591fac257fb1d9a479a274baad18
+Signed-off-by: chuhxie <chuhxie@qti.qualcomm.com>
+
+Upstream-Status: Backport [Bug 2165653]
+
+---
+ fileio.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/fileio.c b/fileio.c
+index 1847e62..5a2959d 100644
+--- a/fileio.c
++++ b/fileio.c
+@@ -3502,7 +3502,7 @@ zwchar *local_to_wide_string(local_string)
+   if ((wc_string = (wchar_t *)malloc((wsize + 1) * sizeof(wchar_t))) == NULL) {
+     ZIPERR(ZE_MEM, "local_to_wide_string");
+   }
+-  wsize = mbstowcs(wc_string, local_string, strlen(local_string) + 1);
++  wsize = mbstowcs(wc_string, local_string, wsize + 1);
+   wc_string[wsize] = (wchar_t) 0;
+
+   /* in case wchar_t is not zwchar */
+--
+2.43.0

@@ -12,3 +12,4 @@ python() {
 }
 
 EXTRA_OEMAKE:append:pebble = " KCONFIG_EXT_PREFIX=${STAGING_KERNEL_DIR}/soc-repo-ext/"
+EXTRA_OEMAKE:append:lianhua = " KCONFIG_EXT_PREFIX=${STAGING_KERNEL_DIR}/soc-repo-ext/"
