@@ -1,35 +1,6 @@
 #!/bin/sh
-# Copyright (c) 2021 Qualcomm Innovation Center, Inc. All rights reserved.
-#
-# Redistribution and use in source and binary forms, with or without
-# modification, are permitted (subject to the limitations in the
-# disclaimer below) provided that the following conditions are met:
-#
-#     * Redistributions of source code must retain the above copyright
-#       notice, this list of conditions and the following disclaimer.
-#
-#     * Redistributions in binary form must reproduce the above
-#       copyright notice, this list of conditions and the following
-#       disclaimer in the documentation and/or other materials provided
-#       with the distribution.
-#
-#     * Neither the name of Qualcomm Innovation Center, Inc. nor the names of its
-#       contributors may be used to endorse or promote products derived
-#       from this software without specific prior written permission.
-#
-# NO EXPRESS OR IMPLIED LICENSES TO ANY PARTY'S PATENT RIGHTS ARE
-# GRANTED BY THIS LICENSE. THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT
-# HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED
-# WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
-# MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
-# IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
-# ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
-# GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
-# IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
-# OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
-# IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+# SPDX-License-Identifier: BSD-3-Clause-Clear
 
 err() {
     echo "<3>$*" > /dev/kmsg
@@ -414,6 +385,99 @@ wait_for_interface() {
     return 1
 }
 
+# set_fec_for_speed - Set FEC encoding matching the link speed
+# @1: interface
+# @2: speed in Mb/s (25000 -> RS-FEC, 10000 -> no FEC)
+set_fec_for_speed() {
+    case "$2" in
+        25000) ethtool --set-fec "$1" encoding rs ;;
+        10000) ethtool --set-fec "$1" encoding off ;;
+    esac
+}
+
+# configure_network_boot_link - classify the cable/port type reported by ethtool
+# and bring up the IP link on the given interface, retrying across speeds.
+# @1: interface
+# Returns 0 if the IP link comes up, 1 otherwise (caller may retry on another interface)
+configure_network_boot_link() {
+    local LOCAL_INTERFACE="$1"
+    local PORT_TYPE
+    local MODULE_INFO
+    local MODULE_RC
+    local INTERFACE_LINKUP_TIMEOUT
+    local INTERFACE_LINKUP_SPEED_ARR
+    local INTERFACE_LINKUP_SPEED_INDEX
+    local INTERFACE_SPEED
+    local IP_LINK_STATUS
+
+    # classify the module from its EEPROM; ethtool -m fails if no module is present
+    # module EEPROM may only be readable with the netdev up
+    ifconfig $LOCAL_INTERFACE up
+    sleep 2
+    MODULE_INFO="$(ethtool -m $LOCAL_INTERFACE 2>&1)"
+    MODULE_RC=$?
+    # bring the interface down before changing speed/FEC; it is brought up below
+    ifconfig $LOCAL_INTERFACE down
+    if [ "$MODULE_RC" -ne 0 ]; then
+        echo "ethtool -m failed rc=$MODULE_RC: $MODULE_INFO"
+        echo "error line cable is not connected to $LOCAL_INTERFACE"
+        return 1
+    elif echo "$MODULE_INFO" | grep -q "Transmitter technology.*Copper"; then
+        echo "Port type Direct Attach Copper detected on $LOCAL_INTERFACE"
+        PORT_TYPE="DAC"
+        ethtool -s $LOCAL_INTERFACE msglvl 1
+        ethtool -s $LOCAL_INTERFACE speed 25000 autoneg off
+        set_fec_for_speed $LOCAL_INTERFACE 25000
+    else
+        echo "Port type FIBRE detected on $LOCAL_INTERFACE"
+        PORT_TYPE="FIBRE"
+        ethtool -s $LOCAL_INTERFACE msglvl 2
+        ethtool -s $LOCAL_INTERFACE speed 25000 autoneg off
+        set_fec_for_speed $LOCAL_INTERFACE 25000
+    fi
+
+    echo "Trying IP link up for speed 25000"
+    ifconfig $LOCAL_INTERFACE up
+
+    INTERFACE_LINKUP_TIMEOUT=20
+    if [ "$PORT_TYPE" = "FIBRE" ]; then
+        # 10000 is not supported over optical, only retry 25000
+        INTERFACE_LINKUP_SPEED_ARR=("25000" "25000" "25000" "25000")
+    else
+        INTERFACE_LINKUP_SPEED_ARR=("10000" "25000" "10000" "25000")
+    fi
+    INTERFACE_LINKUP_SPEED_INDEX=0
+    IP_LINK_STATUS="$(ip address | grep $LOCAL_INTERFACE: | cut -d' ' -f9)"
+    while [[ $IP_LINK_STATUS != "UP" ]]; do
+        echo "wait for $INTERFACE_LINKUP_TIMEOUT sec, IP link to be up, current status : $IP_LINK_STATUS"
+        sleep 1
+        if [ $INTERFACE_LINKUP_TIMEOUT -le 0 ]; then
+            if [ $INTERFACE_LINKUP_SPEED_INDEX -ge ${#INTERFACE_LINKUP_SPEED_ARR[@]} ]; then
+                return 1
+            else
+                INTERFACE_SPEED="${INTERFACE_LINKUP_SPEED_ARR[$INTERFACE_LINKUP_SPEED_INDEX]}"
+                ifconfig $LOCAL_INTERFACE down
+                if [ "$PORT_TYPE" = "DAC" ]; then
+                    # leave autoneg untouched for DAC
+                    ethtool -s $LOCAL_INTERFACE speed $INTERFACE_SPEED autoneg off
+                else
+                    ethtool -s $LOCAL_INTERFACE speed $INTERFACE_SPEED autoneg off
+                fi
+                set_fec_for_speed $LOCAL_INTERFACE $INTERFACE_SPEED
+                echo "Trying IP link up for speed $INTERFACE_SPEED"
+                ifconfig $LOCAL_INTERFACE up
+                (( INTERFACE_LINKUP_SPEED_INDEX += 1))
+                INTERFACE_LINKUP_TIMEOUT=20
+            fi
+
+        fi
+        (( INTERFACE_LINKUP_TIMEOUT -= 1 ))
+        IP_LINK_STATUS="$(ip address | grep $LOCAL_INTERFACE: | cut -d' ' -f9)"
+    done
+    echo "IP Link is $IP_LINK_STATUS..."
+    return 0
+}
+
 config_string=""
 retrive_host_ip() {
     INTERFACE="$1"
@@ -428,7 +492,7 @@ retrive_host_ip() {
         echo "Remaining time: $count seconds"
 
         # check if /dev/mhi_pipe_16 is accesssible.
-        wait_for_mhi_ch $ctrl_dev 5
+        wait_for_mhi_ch $ctrl_dev 10
         ret="$?"
         if [ "$ret" -eq 0 ]; then
               success_mhi=1
@@ -573,17 +637,19 @@ do_nbdtab()
     portno="$2"
     config_portno="$3"
     local timeout=300
-    # Create nbd-server config
-    echo "nbd0 $1 system.img.raw persist" > /etc/nbdtab
-    echo "nbd1 $1 systemrw.img.raw  persist" >> /etc/nbdtab
-    echo "nbd2 $1 persist.img.raw  persist" >> /etc/nbdtab
-    echo "nbd3 $1 userdata.img.raw  persist" >> /etc/nbdtab
-    echo "nbd4 $1 cache.img.raw  persist" >> /etc/nbdtab
-    echo "nbd5 $1 NON-HLOS.bin persist" >> /etc/nbdtab
-    echo "nbd6 $1 default persist" >> /etc/nbdtab
-    echo "nbd7 $1 manifest.bin persist" >> /etc/nbdtab
+    # timeout= bounds a dead nbd link to -EIO instead of hanging forever
+    # (hung_task panic); nbd0/rootfs needs a longer timeout than the rest
+    # since it must stay up until shutdown exec's reboot(2).
+    echo "nbd0 $1 system.img.raw persist,timeout=180 " > /etc/nbdtab
+    echo "nbd1 $1 systemrw.img.raw  persist,timeout=20" >> /etc/nbdtab
+    echo "nbd2 $1 persist.img.raw  persist,timeout=20" >> /etc/nbdtab
+    echo "nbd3 $1 userdata.img.raw  persist,timeout=20" >> /etc/nbdtab
+    echo "nbd4 $1 cache.img.raw  persist,timeout=20" >> /etc/nbdtab
+    echo "nbd5 $1 NON-HLOS.bin persist,timeout=20" >> /etc/nbdtab
+    echo "nbd6 $1 default persist,timeout=20" >> /etc/nbdtab
+    echo "nbd7 $1 manifest.bin persist,timeout=20" >> /etc/nbdtab
 
-    nbdclient nbd0 $portno # connect remote system.img
+    nbdclient nbd0 $portno -b 4096 # connect remote system.img
     nbdclient nbd1 $portno # connect remote systemrw.img
     nbdclient nbd2 $portno # connect remote persist.img
     nbdclient nbd3 $portno # connect remote userdata.img
@@ -604,18 +670,67 @@ do_nbdtab()
         start_rdshell
     fi
 
+    # scheduler=none avoids a NULL rq->mq_hctx panic during shutdown's nbd I/O-error storm.
+    for n in 0 1 2 3 4 5 6 7; do
+        sched="/sys/block/nbd$n/queue/scheduler"
+        [ -f "$sched" ] && echo none > "$sched" 2>/dev/null
+    done
+
     # mount system.img
     mnt_dir="/mnt/system"
     mkdir -p $mnt_dir
-    mount -o rw /dev/nbd0 $mnt_dir
-    #umount /sys/kernel/debug /sys /proc /dev
+
+# Following code is for NBD dm-verity on rootfs
+# DM-Verity protection
+    partition="/dev/nbd0" # Define the source for verity
+    # if DM-Verity is enabled, then file verity.env is expected to be present
+    verity_cmdline="$(sed -e 's/ /\n/g' /proc/cmdline | egrep 'verity')"
+       if [ -n "$verity_cmdline" ] && [ -f /etc/verity.env ]; then
+        notice "DM-Verity enabled. Verifying NBD system image..."
+            source /etc/verity.env
+	   
+
+	
+        # Use veritysetup to open the NBD device
+        # This creates /dev/mapper/system
+        veritysetup open $partition system $partition $VERITY_ROOT_HASH \
+            --salt $VERITY_SALT \
+            --hash-offset $VERITY_HASH_OFFSET \
+            --data-blocks $VERITY_DATA_BLOCKS \
+            --fec-device $partition \
+            --fec-offset $VERITY_FEC_OFFSET \
+            --fec-roots $VERITY_FEC_ROOTS \
+            --root-hash-signature=/etc/verity_sig.txt \
+            --restart-on-corruption 
+
+    timeout=30
+        # Wait till the block device is available
+          while [ ! -e /dev/mapper/system ]; do
+             echo "waiting for /dev/mapper/system $partition"
+          sleep 1
+
+      ((timeout -= 1))
+              if [ "$timeout" -le 0 ]; then
+                   echo "verity setup failed with $partition not available"
+                  # reboot the device, with the reboot reason
+                /sbin/sys_reboot "dm-verity network device corrupted" -f
+              fi
+          done
+	  
+
+    echo "/dev/mapper/system ready, time = $counter ms"
+        mount -t ext4 -o ro,noatime /dev/mapper/system $mnt_dir
+    else
+        notice "DM-Verity disabled. Mounting raw NBD device..."
+        mount -t ext4 -o ro,noatime /dev/nbd0 $mnt_dir
+    fi
 
     ls -l /dev/ | grep nbd
     if [ $config_portno != "0" ]; then
         # mount hostmgr config readonly
         mnt_hostmgr_dir="/mnt/system/etc/csm/x100"
         mkdir -p $mnt_hostmgr_dir
-	st=$?
+    st=$?
         echo "mkdir status: $st"
         if [ $st -eq 0 ]; then
         while [ ! -d "$mnt_hostmgr_dir" ] || [ ! -b "/dev/nbd6p1" ]; do
@@ -641,42 +756,6 @@ do_nbdtab()
         fi
         mount | grep nbd6
     fi
-
-    # update systemd mount files to mount it from nbd devices
-    cd $mnt_dir/lib/systemd/system/
-    sed -i 's+/dev/disk/by-partlabel/systemrw+/dev/nbd1+g' systemrw.mount
-    sed -i 's+/dev/disk/by-partlabel/persist+/dev/nbd2+g' persist.mount
-    sed -i 's+/dev/disk/by-partlabel/userdata+/dev/nbd3+g' data.mount
-    sed -i 's+/dev/disk/by-partlabel/cache+/dev/nbd4+g' cache.mount
-    if [ -f firmware-mount.service ]; then
-        sed -i '/modemDirCheck/,/modemDirCheckend/d' firmware-mount.service
-        sed -i 's+/dev/disk/by-partlabel/modem${SLOT_SUFFIX}+/dev/nbd5+g' firmware-mount.service
-        sed -i '/BindsTo=/d' firmware-mount.service
-        sed -i '/After=/d' firmware-mount.service
-    elif [ -f firmware.mount ]; then
-        sed -i 's+/dev/disk/by-partlabel/modem+/dev/nbd5+g' firmware.mount
-    else
-        echo "firmware.mount or firmware-mount.service are not found"
-    fi
-
-    if [ -f manifest-mount.service ]; then
-        sed -i '/manifestDirCheck/,/manifestDirCheckend/d' manifest-mount.service
-        sed -i '/\/dev\/disk\/by-partlabel\/manifest_b/d' manifest-mount.service
-        sed -i 's+/dev/disk/by-partlabel/manifest_a+/dev/nbd7+g' manifest-mount.service
-        sed -i '/BindsTo=/d' manifest-mount.service
-        sed -i '/After=/d' manifest-mount.service
-    elif [ -f manifest.mount ]; then
-        sed -i 's+/dev/disk/by-partlabel/manifest+/dev/nbd7+g' manifest.mount
-    else
-        echo "manifest.mount or manifest-mount.service are not found"
-    fi
-
-    # remove resize-data service
-    rm -f resize-data.service
-    # remove unused services
-    rm -f hlos-partition-repair.service
-    rm -f persist-backup.service
-    rm -f persist-backup.timer
 
     if [ -n "$4" ]; then
         # set debug transport
@@ -715,8 +794,6 @@ case $fstab_suffix in
         /sbin/insmod /lib/modules/lassen_mtip.ko
         /sbin/insmod /lib/modules/lassen_secure_eip.ko
         /sbin/insmod /lib/modules/ecpri_core.ko
-        ethtool -s $LOCAL_INTERFACE msglvl 1
-        ethtool -s $LOCAL_INTERFACE speed 25000 autoneg off
 
         # Dynamic IP
         INTERFACE_TIMEOUT=60
@@ -731,34 +808,21 @@ case $fstab_suffix in
             ifconfig -a $LOCAL_INTERFACE >/dev/null 2>&1
         done
 
-        echo "Trying IP link up for speed 25000"
-        ifconfig $LOCAL_INTERFACE up
-
-        INTERFACE_LINKUP_TIMEOUT=15
-        INTERFACE_LINKUP_SPEED_ARR=("100000" "50000" "40000" "10000")
-        INTERFACE_LINKUP_SPEED_INDEX=0
-        IP_LINK_STATUS="$(ip address | grep $LOCAL_INTERFACE: | cut -d' ' -f9)"
-        while [[ $IP_LINK_STATUS != "UP" ]]; do
-            echo "wait for $INTERFACE_LINKUP_TIMEOUT sec, IP link to be up, current status : $IP_LINK_STATUS"
-            sleep 1
-            if [ $INTERFACE_LINKUP_TIMEOUT -le 0 ]; then
-                if [ $INTERFACE_LINKUP_SPEED_INDEX -ge 4 ]; then
-                    start_rdshell
-                else
-                    INTERFACE_SPEED="${INTERFACE_LINKUP_SPEED_ARR[$INTERFACE_LINKUP_SPEED_INDEX]}"
-                    ifconfig $LOCAL_INTERFACE down
-                    ethtool -s $LOCAL_INTERFACE speed $INTERFACE_SPEED autoneg off
-                    echo "Trying IP link up for speed $INTERFACE_SPEED"
-                    ifconfig $LOCAL_INTERFACE up
-                    (( INTERFACE_LINKUP_SPEED_INDEX += 1))
-                    INTERFACE_LINKUP_TIMEOUT=15
-                fi
-
+        # Configure the link based on the cable/port type reported by ethtool.
+        # Try eth00 first; if it never comes up, fall back to eth10 with the
+        # same module-detection/speed-retry logic before giving up.
+        configure_network_boot_link $LOCAL_INTERFACE
+        ret="$?"
+        if [ "$ret" -ne 0 ]; then
+            echo "Failed to bring up $LOCAL_INTERFACE, trying eth10"
+            LOCAL_INTERFACE="eth10"
+            configure_network_boot_link $LOCAL_INTERFACE
+            ret="$?"
+            if [ "$ret" -ne 0 ]; then
+                start_rdshell
             fi
-            (( INTERFACE_LINKUP_TIMEOUT -= 1 ))
-            IP_LINK_STATUS="$(ip address | grep $LOCAL_INTERFACE: | cut -d' ' -f9)"
-        done
-        echo "IP Link is $IP_LINK_STATUS..."
+        fi
+
 
         /usr/sbin/dhcpcd $LOCAL_INTERFACE
         if [ "$?" -ne 0 ]; then
@@ -816,7 +880,10 @@ case $fstab_suffix in
 # DM-Verity protection
 # if DM-Verity is enabled, then file verity.env is expected to be present
 verity_cmdline="$(sed -e 's/ /\n/g' /proc/cmdline | egrep 'verity')"
-if [ -n "$verity_cmdline" ] && [ -f /etc/verity.env ]; then
+if [ -n "$verity_cmdline" ]; then
+    if [ ! -f /etc/verity.env ]; then
+        /sbin/sys_reboot "dm-verity metadata missing" -f
+    fi
     source /etc/verity.env
     veritysetup open $partition system $partition $VERITY_ROOT_HASH --salt $VERITY_SALT --hash-offset $VERITY_HASH_OFFSET --data-blocks $VERITY_DATA_BLOCKS --fec-device $partition --fec-offset $VERITY_FEC_OFFSET --fec-roots $VERITY_FEC_ROOTS --root-hash-signature=/etc/verity_sig.txt --restart-on-corruption
 
@@ -839,7 +906,8 @@ elif [ -n "$verity_cmdline" ] && [ ! -f /etc/verity.env ]; then
     echo "verity env is not present or corrupted"
     /sbin/sys_reboot "dm-verity device corrupted" -f
 else
-#case when dm-verity is not enabled
+#case when dm-verity is not enabled this should be never the case
+#Just keeping this for backward compatablity
     mount -o ro $partition $mnt_dir
 fi   # end of  if verity file exist check.
 

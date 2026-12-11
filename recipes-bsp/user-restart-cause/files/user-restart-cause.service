@@ -1,0 +1,20 @@
+# ---------------------------------------------------------------------------
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+# ---------------------------------------------------------------------------
+
+[Unit]
+Description=Report user-initiated restart cause to Fault Manager
+DefaultDependencies=no
+After=faultmgr.service
+Before=umount.target reboot.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=10s
+ExecStart=/bin/sh -c 'set -eu; ts_ms=$(/bin/date +%%s%%3N); echo "Restart-time:$ts_ms"; exec /usr/bin/faultdbg -e RESTART_CAUSE_QMI_SET -C 255 -S 6 -B 0 -T "$ts_ms"'
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=reboot.target

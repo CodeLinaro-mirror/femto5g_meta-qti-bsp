@@ -66,6 +66,7 @@ get_system_verity_metdata_info() {
          --fec-device  ${VERITY_FEC_DEVICE} \
          --fec-roots ${FEC_ROOTS} \
          --salt ${VERITY_SALT} > ${WORKDIR}/verity_metadata.txt
+	 cat   ${WORKDIR}/verity_metadata.txt
 
 }
 
@@ -109,7 +110,10 @@ append_verity_metadata_to_system_image2() {
          fec_offset=`expr ${hash_offset} + ${hash_size}`
          echo "fec_offset:$fec_offset" >> ${WORKDIR}/verity_metadata.txt
          echo "Calculated fec offset: $fec_offset"
-         DATA_BLOCK1=`expr ${SYSTEM_IMAGE_ROOTFS_SIZE} / ${BLOCK_SIZE}`
+	# DATA_BLOCK1=`expr ${SYSTEM_IMAGE_ROOTFS_SIZE} / ${BLOCK_SIZE}`
+          DATA_BLOCK1=`awk -F ':' '{ if ($1 == "Data blocks") print $2 }' ${WORKDIR}/verity_metadata.txt  |  sed "s/^[ \t]*//"`
+            #    fec_offset=`awk -F ':' '{ if ($1 == "fec_offset") print $2 }' ${WORKDIR}/system_verity_metadata.txt  |  sed "s/^[ \t]*//"`
+          hash_offset=`expr $DATA_BLOCK1 \* 4096`
          # Generate environment variables for veritysetup on target system
 
 	root_hash=`awk -F ':' '{ if ($1 == "Root hash") print $2 }' ${WORKDIR}/verity_metadata.txt | sed "s/^[ \t]*//"`
