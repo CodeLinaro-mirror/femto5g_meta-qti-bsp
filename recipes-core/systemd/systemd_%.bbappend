@@ -39,3 +39,10 @@ do_install:append:vienna() {
    # lable
    sed -i '/ACTION=="remove", GOTO="persistent_storage_end"/i ENV{OTA_ACTIVE}=="1", GOTO="persistent_storage_end"' ${D}/${base_libdir}/udev/rules.d/60-persistent-storage.rules
 }
+
+do_install:append:alor() {
+    # Prioritize v4l2 nodes during udev coldplug so early camera
+    # startup does not race with device permission setup
+    sed -i 's/--prioritized-subsystem=\([a-z_,]*\)module,/--prioritized-subsystem=\1video4linux,media,module,/' \
+        ${D}${systemd_system_unitdir}/systemd-udev-trigger.service
+}

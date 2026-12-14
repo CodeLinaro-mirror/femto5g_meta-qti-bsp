@@ -34,4 +34,6 @@ ACTION=="add" SUBSYSTEM=="mem_buf_vm", GROUP="system", MODE="0640"
 ACTION=="add" SUBSYSTEM=="membuf", GROUP="system", MODE="0660"
 ACTION=="add" SUBSYSTEM=="qti_virtio_mem", GROUP="system", MODE="0660", TAG+="systemd"
 ACTION=="add" SUBSYSTEM=="smcinvoke", GROUP="system", MODE="0660", TAG+="systemd"
+# /dev/tee0 is the qcomtee client device, used in place of /dev/smcinvoke
+ACTION=="add" SUBSYSTEM=="tee", GROUP="system", MODE="0660", TAG+="systemd"
 ACTION=="add" SUBSYSTEM=="qti-smmu-proxy", GROUP="system", MODE="0660"
