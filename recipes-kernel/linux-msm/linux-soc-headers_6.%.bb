@@ -9,7 +9,7 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=6bc538ed5bd9a7fc9398086aedcd7e46"
 
 PROVIDES = "linux-msm-headers"
 
-COMPATIBLE_MACHINE = "seraph|pebble"
+COMPATIBLE_MACHINE = "seraph|pebble|lianhua"
 
 FILESEXTRAPATHS:prepend := "${WORKSPACE}/kernel-${PREFERRED_VERSION_linux-msm}/kernel_platform/:"
 
@@ -83,7 +83,7 @@ do_install () {
         cp -fR $headerdir/${includedir}/* $kerneldir/${includedir}
     fi
 
-    if [ "${MACHINE}" = "pebble" ] && [ "${MACHINE_USES_KERNEL_PREBUILTS}" = "False" ]; then
+    if ( [ "${MACHINE}" = "pebble" ] || [ "${MACHINE}" = "lianhua" ] ) && [ "${MACHINE_USES_KERNEL_PREBUILTS}" = "False" ]; then
         install -d ${D}${includedir}/soc-repo
         cp -fR ${SOC_REPO}/include/* ${D}${includedir}/soc-repo/
     fi

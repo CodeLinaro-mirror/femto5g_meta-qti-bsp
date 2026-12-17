@@ -22,7 +22,7 @@ SRC_URI += " file://overlay-workdir.sh"
 SRC_URI += " file://overlay-workdir.service"
 SRC_URI += " file://overlay-workdir-with-fde.service"
 
-OVERLAY_MOUNTER_MACHINES = "alor vienna pebble seraph"
+OVERLAY_MOUNTER_MACHINES = "alor vienna pebble seraph lianhua"
 
 SRC_URI:append = "${@bb.utils.contains_any('BASEMACHINE', \
     d.getVar('OVERLAY_MOUNTER_MACHINES'), \
@@ -66,7 +66,7 @@ do_install:append () {
 
 SYSTEMD_SERVICE:${PN} += "${@bb.utils.contains('COMBINED_FEATURES','qti-ab-boot',' set-slotsuffix.service','',d)}"
 
-# [ alor vienna pebble ]: replace generic automount .mount units for /data and /etc with
+# [ alor vienna pebble seraph lianhua ]: replace generic automount .mount units for /data and /etc with
 # dedicated overlay-mounter service units that use overlay_mounter_t domain
 # so the stashed credential for the overlayfs second-check is not mount_t.
 do_install:append() {
@@ -102,8 +102,10 @@ SYSTEMD_SERVICE:${PN}:append:alor = " overlay-data-mounter.service overlay-etc-m
 SYSTEMD_SERVICE:${PN}:append:vienna = " overlay-data-mounter.service overlay-etc-mounter.service overlay-cache-mounter.service"
 SYSTEMD_SERVICE:${PN}:append:pebble = " overlay-data-mounter.service overlay-etc-mounter.service overlay-cache-mounter.service"
 SYSTEMD_SERVICE:${PN}:append:seraph = " overlay-data-mounter.service overlay-etc-mounter.service overlay-cache-mounter.service"
+SYSTEMD_SERVICE:${PN}:append:lianhua = " overlay-data-mounter.service overlay-etc-mounter.service overlay-cache-mounter.service"
 
 RDEPENDS:${PN}:append:alor = " overlay-mounter"
 RDEPENDS:${PN}:append:vienna = " overlay-mounter"
 RDEPENDS:${PN}:append:pebble = " overlay-mounter"
 RDEPENDS:${PN}:append:seraph = " overlay-mounter"
+RDEPENDS:${PN}:append:lianhua = " overlay-mounter"

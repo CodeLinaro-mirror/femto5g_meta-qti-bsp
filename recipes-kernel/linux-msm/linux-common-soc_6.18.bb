@@ -4,7 +4,7 @@ DESCRIPTION = "Linux Kernel"
 LICENSE = "GPLv2.0-with-linux-syscall-note & BSD-3-Clause"
 LIC_FILES_CHKSUM = "file://COPYING;md5=6bc538ed5bd9a7fc9398086aedcd7e46"
 
-COMPATIBLE_MACHINE = "pebble"
+COMPATIBLE_MACHINE = "pebble|lianhua"
 
 FILESEXTRAPATHS:prepend := "${KERNEL_PLATFORM_PATH}/:"
 

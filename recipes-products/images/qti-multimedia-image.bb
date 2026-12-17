@@ -129,3 +129,29 @@ CORE_IMAGE_EXTRA_INSTALL:append:pebble = " mmrm-kernel"
 CORE_IMAGE_EXTRA_INSTALL:append:pebble = " sv-noship"
 CORE_IMAGE_EXTRA_INSTALL:append:pebble = " packagegroup-qti-mmframeworks"
 CORE_IMAGE_EXTRA_INSTALL:append:pebble = " packagegroup-qti-ppat"
+
+# lianhua: minimal first-pass bring-up; multimedia packagegroups needing
+# lianhua kernel/tech-team support are removed below, to be re-added later.
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "packagegroup-qti-audio"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "packagegroup-qti-video"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "kernel-modules"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "libdrm-tests"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "graphite-client"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "alsa-utils"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "packagegroup-qti-data"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "packagegroup-qti-dsp"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "packagegroup-qti-gst"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "packagegroup-qti-gfx"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "packagegroup-qti-camera-kernel"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "packagegroup-qti-display"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "packagegroup-qti-wifi"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "packagegroup-qti-pulseaudio"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "packagegroup-qti-camera"
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "packagegroup-qti-bluetooth"
+# fastcv-noship do_compile fails for lianhua's clang toolchain; deferred.
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "packagegroup-qti-fastcv"
+# packagegroup-qti-qmmf pulls in qmmf-sdk -> camx -> sv-noship, which on
+# lianhua (BASEMACHINE != "pebble") resolves RPCDEPENDMODULE to "adsprpc",
+# a package nothing provides; removed until that recipe is fixed for lianhua.
+CORE_IMAGE_EXTRA_INSTALL:remove:lianhua = "packagegroup-qti-qmmf"
+CORE_IMAGE_EXTRA_INSTALL:append:lianhua = " gki-kernel-modules-second-stage"
